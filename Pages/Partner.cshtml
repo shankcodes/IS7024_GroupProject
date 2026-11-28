@@ -1,0 +1,45 @@
+@page
+@model IS7024_GroupProject.Pages.PartnerModel
+@{
+    ViewData["Title"] = "Partner Analyses";
+}
+
+<h1>MetroBiz Advisor Partner Analyses</h1>
+
+@if (Model.Message is not null)
+{
+    <p role="status">@Model.Message</p>
+}
+else
+{
+    <table>
+        <caption>Analyses from MetroBiz Advisor</caption>
+        <thead>
+            <tr>
+                <th scope="col">Neighborhood</th>
+                <th scope="col">Business type</th>
+                <th scope="col">Reported crimes</th>
+                <th scope="col">Building permits</th>
+                <th scope="col">Safety score</th>
+                <th scope="col">Growth score</th>
+                <th scope="col">Overall score</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var analysis in Model.Analyses)
+        {
+            <tr>
+                <td>@analysis.Neighborhood</td>
+                <td>@analysis.BusinessType</td>
+                <td>@PartnerModel.FormatCount(analysis.ReportedCrimes)</td>
+                <td>@PartnerModel.FormatCount(analysis.BuildingPermits)</td>
+                <td>@PartnerModel.FormatScore(analysis.SafetyScore)</td>
+                <td>@PartnerModel.FormatScore(analysis.GrowthScore)</td>
+                <td>@PartnerModel.FormatScore(analysis.OverallScore)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <p>Data from MetroBiz Advisor</p>
+}

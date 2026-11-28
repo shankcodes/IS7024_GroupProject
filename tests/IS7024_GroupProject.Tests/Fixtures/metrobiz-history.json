@@ -1,0 +1,21 @@
+[
+  {
+    "neighborhood": "Downtown",
+    "businessType": "Cafe",
+    "reportedCrimes": 12,
+    "buildingPermits": 34,
+    "safetyScore": 87.5,
+    "growthScore": 76.0,
+    "overallScore": 81.75,
+    "unknownField": "ignored"
+  },
+  {
+    "neighborhood": "Riverside",
+    "businessType": "Restaurant",
+    "reportedCrimes": 8,
+    "buildingPermits": 19,
+    "safetyScore": 72.25,
+    "growthScore": 88.5,
+    "overallScore": 80.375
+  }
+]
