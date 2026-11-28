@@ -429,6 +429,74 @@ public sealed class IndexModelTests
         Assert.Empty(await dbContext.ReadingLists.ToListAsync());
     }
 
+    [Fact]
+    public async Task OnPostAddToListAsync_ValidInputCreatesWantToReadEntry()
+    {
+        await using SqliteConnection connection = await CreateConnectionAsync();
+        await using var dbContext = CreateContext(connection);
+        User user = CreateUser(1);
+        dbContext.Users.Add(user);
+        await dbContext.SaveChangesAsync();
+
+        var model = CreateModelWithUser(
+            dbContext,
+            new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())],
+                authenticationType: "Test")));
+        model.AddToListInput = new IndexModel.BookInput
+        {
+            Title = "The Martian",
+            Author = "Andy Weir",
+            GoogleBooksId = "the-martian",
+            CoverUrl = "https://covers.example.org/the-martian.jpg"
+        };
+
+        var result = await model.OnPostAddToListAsync(CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToPageResult>(result);
+        Assert.Equal("/ReadingList", redirect.PageName);
+        ReadingList entry = await dbContext.ReadingLists.Include(item => item.Book).SingleAsync();
+        Assert.Equal(ReadingStatus.WantToRead, entry.Status);
+        Assert.Equal("The Martian", entry.Book.Title);
+        Assert.Equal("Andy Weir", entry.Book.Author);
+    }
+
+    [Fact]
+    public async Task OnPostAddToListAsync_DuplicateInputShowsMessageAndKeepsOneEntry()
+    {
+        await using SqliteConnection connection = await CreateConnectionAsync();
+        await using var dbContext = CreateContext(connection);
+        User user = CreateUser(1);
+        Book book = CreateBook("The Martian", "the-martian");
+        dbContext.Users.Add(user);
+        dbContext.Books.Add(book);
+        dbContext.ReadingLists.Add(new ReadingList
+        {
+            User = user,
+            Book = book,
+            Status = ReadingStatus.WantToRead
+        });
+        await dbContext.SaveChangesAsync();
+
+        var model = CreateModelWithUser(
+            dbContext,
+            new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())],
+                authenticationType: "Test")));
+        model.AddToListInput = new IndexModel.BookInput
+        {
+            Title = "The Martian",
+            Author = "Andy Weir",
+            GoogleBooksId = "the-martian"
+        };
+
+        var result = await model.OnPostAddToListAsync(CancellationToken.None);
+
+        Assert.IsType<RedirectToPageResult>(result);
+        Assert.Equal("This book is already on your list.", model.StatusMessage);
+        Assert.Equal(1, await dbContext.ReadingLists.CountAsync());
+    }
+
     private static IndexModel CreateModelWithUser(ApplicationDbContext dbContext, ClaimsPrincipal user)
     {
         var model = new IndexModel(dbContext, new FakeGoogleBooksService());
