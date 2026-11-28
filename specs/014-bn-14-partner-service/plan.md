@@ -50,8 +50,8 @@ Add the smallest standalone `/Partner` Razor Page that reads and displays MetroB
   - `The partner service isn't available right now.`
 - `Services/MetroBiz/IMetroBizService.cs` — abstraction for loading partner history.
 - `Services/MetroBiz/MetroBizService.cs` — typed-client GET, ordered deserialization, warning logs, and failure conversion.
-- `Pages/Partner.cshtml` — accessible table, empty/unavailable states, and `Data from MetroBiz Advisor` credit.
-- `Pages/Partner.cshtml.cs` — `OnGetAsync` result loading and page state.
+- `Pages/Partner.cshtml` — accessible table, empty/unavailable states, formatting through page-model helpers, and `Data from MetroBiz Advisor` credit.
+- `Pages/Partner.cshtml.cs` — `OnGetAsync` result loading, page state, public `FormatScore`/`FormatCount` helpers, and exception-to-Unavailable handling.
 
 ### Modified application files
 
@@ -63,7 +63,8 @@ Add the smallest standalone `/Partner` Razor Page that reads and displays MetroB
 ### New tests and fixtures
 
 - `tests/IS7024_GroupProject.Tests/MetroBiz/MetroBizServiceTests.cs` — successful GET/order mapping, empty response, invalid JSON, non-success status, timeout, nullable fields, unknown fields, and no-write behavior.
-- `tests/IS7024_GroupProject.Tests/MetroBiz/PartnerPageModelTests.cs` — Empty/Unavailable page states, all-field display, formatting, and public page behavior as appropriate to the existing test structure.
+- `tests/IS7024_GroupProject.Tests/MetroBiz/PartnerPageModelTests.cs` — Empty/Unavailable page states, formatting helper behavior, returned-order exposure, seven-header contract, and unexpected-exception handling.
+- `tests/IS7024_GroupProject.Tests/MetroBiz/PartnerNavigationTests.cs` — intentional static `_Layout.cshtml` contract check following the existing `ReadingListPageTests` approach.
 - `tests/IS7024_GroupProject.Tests/Fixtures/metrobiz-history.json` — valid multi-analysis response in newest-first order.
 - `tests/IS7024_GroupProject.Tests/Fixtures/metrobiz-empty.json` — valid empty-list response.
 - `tests/IS7024_GroupProject.Tests/Fixtures/metrobiz-invalid.json` — invalid JSON response.
@@ -71,13 +72,14 @@ Add the smallest standalone `/Partner` Razor Page that reads and displays MetroB
 ## Implementation Sequence
 
 1. Add the three MetroBiz fixtures and failing service tests for GET mapping, exact response order, nullable values, ignored unknown fields, empty response, invalid JSON, non-success status, timeout, and absence of write requests.
-2. Add failing Partner page tests for the table fields, one-decimal score formatting, whole-number count formatting, `—` missing values, exact Empty/Unavailable messages, and page access without authentication.
-3. Implement `MetroBizOptions`, `MetroBizAnalysisDto`, `PartnerAnalysesResult`, `IMetroBizService`, and `MetroBizService`. Use `GET api/history`, preserve returned order, ignore unknown JSON fields, log warnings, and convert all specified failures to `Unavailable` without throwing.
-4. Configure `MetroBiz` in `Program.cs` and `appsettings.json`; use the configured base URL, no API key, and a five-second timeout.
-5. Implement `Pages/Partner.cshtml.cs` with `OnGetAsync` to load the result and expose the service status and ordered analyses without filtering, ranking, or deduplication.
-6. Implement `Pages/Partner.cshtml` with the required table caption, `th scope="col"` headers, all seven fields, formatting rules, missing-value fallback, partner credit, and exact Empty/Unavailable messages.
-7. Add one `Partner` link to `Pages/Shared/_Layout.cshtml` using the existing navigation active-state and `aria-current` pattern.
-8. Run focused MetroBiz tests, the full xUnit suite, and the solution build; manually validate the Postman GET, `/Partner`, and wrong-BaseUrl unavailable flow from `quickstart.md`.
+2. Add failing page-model tests for `FormatScore`, `FormatCount`, returned-order exposure, all seven table headers, and `—` missing-value behavior.
+3. Add failing page-model tests for exact Empty/Unavailable messages and unexpected service exceptions returning `PageResult` without throwing.
+4. Add the intentional static `_Layout.cshtml` navigation contract test using the existing `ReadingListPageTests` approach.
+5. Implement `MetroBizOptions`, `MetroBizAnalysisDto`, `PartnerAnalysesResult`, `IMetroBizService`, and `MetroBizService` to satisfy the service tests. Use `GET api/history`, preserve returned order, ignore unknown JSON fields, log warnings, and convert all specified failures to `Unavailable` without throwing.
+6. Implement `Pages/Partner.cshtml.cs` with `OnGetAsync`, public static `FormatScore(decimal?)` and `FormatCount(int?)` using `CultureInfo.InvariantCulture`, ordered analysis exposure, and unexpected-exception-to-Unavailable handling.
+7. Implement `Pages/Partner.cshtml` with the required caption, seven `th scope="col"` headers, helper-based formatting for every numeric cell, partner credit, and exact Empty/Unavailable messages.
+8. Update `Program.cs` and `appsettings.json` with the `MetroBiz:BaseUrl` section and five-second typed-client registration; add the single Partner link to `_Layout.cshtml` using the existing active/`aria-current` pattern.
+9. Run the full xUnit test suite and `dotnet build`, then complete the Postman GET, `/Partner`, formatting/order/message/navigation, and wrong-BaseUrl checks from `quickstart.md`; restore configuration afterward.
 
 ## Explicitly Excluded
 
