@@ -42,7 +42,7 @@ builder.Services.AddHttpClient<IMetroBizService, MetroBizService>((serviceProvid
 {
     var configuration = serviceProvider.GetRequiredService<IConfiguration>();
     client.BaseAddress = new Uri(configuration["MetroBiz:BaseUrl"]!);
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 
 var app = builder.Build();
