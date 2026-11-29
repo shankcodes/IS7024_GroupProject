@@ -81,8 +81,9 @@ public sealed class BookDetailsPageTests
         await context.SaveChangesAsync();
 
         var model = CreateModel(context, currentReader);
-        await model.OnGetAsync(martian.BookId, CancellationToken.None);
+        var result = await model.OnGetAsync(martian.BookId, CancellationToken.None);
 
+        Assert.IsType<PageResult>(result);
         Assert.False(model.CanRate);
         Assert.Equal(4.5m, model.AverageRating);
         Assert.Equal(2, model.RatingCount);
@@ -105,8 +106,9 @@ public sealed class BookDetailsPageTests
         await context.SaveChangesAsync();
 
         var model = CreateModel(context, readers[0]);
-        await model.OnGetAsync(book.BookId, CancellationToken.None);
+        var result = await model.OnGetAsync(book.BookId, CancellationToken.None);
 
+        Assert.IsType<PageResult>(result);
         Assert.Equal(4.3m, model.AverageRating);
         Assert.Equal(4, model.RatingCount);
     }
@@ -123,10 +125,23 @@ public sealed class BookDetailsPageTests
         await context.SaveChangesAsync();
 
         var model = CreateModel(context, reader);
-        await model.OnGetAsync(book.BookId, CancellationToken.None);
+        var result = await model.OnGetAsync(book.BookId, CancellationToken.None);
 
+        Assert.IsType<PageResult>(result);
         Assert.Equal(0m, model.AverageRating);
         Assert.Equal(0, model.RatingCount);
+    }
+
+    [Fact]
+    public async Task OnGetAsync_ReturnsNotFoundForMissingBook()
+    {
+        await using var connection = await CreateConnectionAsync();
+        await using var context = await CreateContextAsync(connection);
+        var model = CreateModel(context, CreateUser(1));
+
+        var result = await model.OnGetAsync(1, CancellationToken.None);
+
+        Assert.IsType<NotFoundResult>(result);
     }
 
     [Fact]
@@ -159,6 +174,9 @@ public sealed class BookDetailsPageTests
 
         Assert.IsType<PageResult>(result);
         Assert.False(await context.BookReviews.AnyAsync());
+        Assert.True(model.ModelState.TryGetValue("ReviewInput.Rating", out var ratingState));
+        Assert.Contains(ratingState!.Errors,
+            error => error.ErrorMessage == "Finish this book to rate it.");
         Assert.Contains(model.ModelState.Values.SelectMany(value => value.Errors),
             error => error.ErrorMessage == "Finish this book to rate it.");
     }
@@ -200,6 +218,21 @@ public sealed class BookDetailsPageTests
 
         Assert.IsType<PageResult>(result);
         Assert.NotEmpty(model.ModelState.Values.SelectMany(value => value.Errors));
+        if (rating is null or < 1 or > 5)
+        {
+            Assert.Contains("ReviewInput.Rating", model.ModelState.Keys);
+        }
+
+        if (summaryLength > 200)
+        {
+            Assert.Contains("ReviewInput.Summary", model.ModelState.Keys);
+        }
+
+        if (reviewLength > 4000)
+        {
+            Assert.Contains("ReviewInput.Review", model.ModelState.Keys);
+        }
+
         var savedReview = Assert.Single(await context.BookReviews.ToListAsync());
         Assert.Equal(3, savedReview.Rating);
         Assert.Equal("Original summary", savedReview.Summary);
@@ -280,7 +313,9 @@ public sealed class BookDetailsPageTests
 
         Assert.Contains("role=\"radiogroup\" aria-label=\"Choose a rating\"", page);
         Assert.Contains("class=\"star-rating-input\"", page);
+        Assert.Contains("No ratings yet.", page);
         Assert.Contains("Model.RatingCount == 1 ? \"rating\" : \"ratings\"", page);
+        Assert.DoesNotContain("aria-label=\"Average rating\"", page);
         Assert.Contains("Finish this book to rate it.", page);
         Assert.Contains("disabled=\"@(!Model.CanRate)\"", page);
     }

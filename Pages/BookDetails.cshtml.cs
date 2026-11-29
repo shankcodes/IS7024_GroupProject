@@ -2,11 +2,9 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using IS7024_GroupProject.Data;
 using IS7024_GroupProject.Models;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace IS7024_GroupProject.Pages;
 
@@ -17,14 +15,6 @@ public sealed class BookDetailsModel : PageModel
     public BookDetailsModel(ApplicationDbContext dbContext)
     {
         this.dbContext = dbContext;
-    }
-
-    [ActivatorUtilitiesConstructor]
-    public BookDetailsModel(
-        ApplicationDbContext dbContext,
-        UserManager<User> userManager)
-        : this(dbContext)
-    {
     }
 
     public Book? Book { get; private set; }
@@ -46,7 +36,7 @@ public sealed class BookDetailsModel : PageModel
         CancellationToken cancellationToken)
     {
         await LoadAsync(id, cancellationToken);
-        return Page();
+        return Book is null ? NotFound() : Page();
     }
 
     public async Task<IActionResult> OnPostSaveReviewAsync(
@@ -73,23 +63,23 @@ public sealed class BookDetailsModel : PageModel
         if (!isFinished)
         {
             ModelState.AddModelError(
-                nameof(ReviewInput.Rating),
+                $"{nameof(ReviewInput)}.{nameof(ReviewInput.Rating)}",
                 "Finish this book to rate it.");
             await LoadAsync(ReviewInput.BookId, cancellationToken);
-            return Page();
+            return Book is null ? NotFound() : Page();
         }
 
         if (ReviewInput.Rating is null or < 1 or > 5)
         {
             ModelState.AddModelError(
-                nameof(ReviewInput.Rating),
+                $"{nameof(ReviewInput)}.{nameof(ReviewInput.Rating)}",
                 "Select a rating from 1 to 5.");
         }
 
-        if (!TryValidateModel(ReviewInput))
+        if (!TryValidateModel(ReviewInput, nameof(ReviewInput)))
         {
             await LoadAsync(ReviewInput.BookId, cancellationToken);
-            return Page();
+            return Book is null ? NotFound() : Page();
         }
 
         BookReview? review = await dbContext.BookReviews
