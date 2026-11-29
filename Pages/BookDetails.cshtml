@@ -25,10 +25,17 @@ else
         <div class="book-details-main">
             <h1>@Model.Book.Title</h1>
             <p class="book-author">@Model.Book.Author</p>
-            <p class="average-rating" aria-label="Average rating">
-                Average rating: @Model.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
-                (@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings")).
-            </p>
+            @if (Model.RatingCount == 0)
+            {
+                <p class="average-rating">No ratings yet.</p>
+            }
+            else
+            {
+                <p class="average-rating">
+                    Average rating: @Model.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                    (@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings")).
+                </p>
+            }
 
             @if (User.Identity?.IsAuthenticated == true)
             {
