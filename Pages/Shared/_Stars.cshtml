@@ -1,8 +1,0 @@
-@model int
-@* Draws five stars with the first @Model filled. Screen readers get the label instead. *@
-<span class="star-display" role="img" aria-label="@Model out of 5 stars">
-    @for (int star = 1; star <= 5; star++)
-    {
-        <span class="@(star <= Model ? "star-on" : "star-off")" aria-hidden="true">★</span>
-    }
-</span>
