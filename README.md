@@ -26,6 +26,8 @@
 
 **BookNest** is a simple personal reading tracker. Search for a book, add it to your list, mark where you are with it, and leave a quick rating and review when you finish.
 
+**Live site**: https://booknests-f8fwfkgud7fgeccj.mexicocentral-01.azurewebsites.net
+
 **Features**
 
 - **Search** – Find books by title or author.
@@ -49,7 +51,7 @@ Built with **C# / ASP.NET Core** in **Visual Studio 2026**.
 
 The overarching design is to have a simple home page that displays a search bar that allows you to search for a book by name, author, genre, and reviews. We want to include these search topics so it is easy for users to find the books they are looking for. 
 
-Thought the search bar is the primary focus of the home page, we also want to include a reading goal progress bar and a list of books that our reader read for this month/years. Along with that we want to include a "Read Next" section to expose our users to books that might interest them. 
+Though the search bar is the primary focus of the home page, we also want to include a reading goal progress bar and a list of books that our reader read for this month/years. Along with that we want to include a "Read Next" section to expose our users to books that might interest them.
 
 | Screen | Widgets |
 |---|---|
@@ -150,21 +152,20 @@ Work is tracked on our [Jira Project board](https://mail-team-g68n68ck.atlassian
    **When** I enter 0 and click Save,
    **Then** I should see "Goal must be at least 1 book." and my goal should not change.
 
-<!--### 5. Use Another Team's Service
+### 5. Use Another Team's Service
 
-**As a reader, I want to see [information from the other team's service] on a book's page so that I can [benefit to the reader].**
+**As a reader, I want to open the Partner page to see the MetroBiz Advisor history so that I can view information from another team's service.**
 
-*Placeholder: fill this in once our class partner team and their service are confirmed.*
+The Partner page reads from `GET https://metro-biz-advisor-is7024-e5gcbdfqhuaddggw.mexicocentral-01.azurewebsites.net/api/history`.
 
-1. **Given** [the other team's service] is available,
-   **When** I open the Book Details page for "The Hobbit",
-   **Then** I should see [specific data from their service].
+1. **Given** the MetroBiz Advisor service is available and returns history data,
+   **When** I open the Partner page,
+   **Then** I should see the MetroBiz Advisor history.
 
-2. **Given** [the other team's service] is unavailable,
-   **When** I open the Book Details page for "The Hobbit",
-   **Then** the page should still load, without that section.
+2. **Given** the MetroBiz Advisor service is unavailable,
+   **When** I open the Partner page,
+   **Then** the page should still load with a friendly unavailable message.
 
---->
 
 ## Data Sources
 
@@ -172,9 +173,18 @@ Work is tracked on our [Jira Project board](https://mail-team-g68n68ck.atlassian
 |---|---|---|---|
 | [Google Books API](https://developers.google.com/books/docs/v1/using) | `https://www.googleapis.com/books/v1/volumes?q=the+hobbit` | Main book search (RESTful JSON) | ISBN-13 from `volumeInfo.industryIdentifiers` |
 | [Open Library API](https://openlibrary.org/developers/api) | `https://openlibrary.org/isbn/9780547928227.json` | Backup search and missing covers (RESTful JSON) | ISBN-13 in the URL, or the `isbn` field in `search.json` results |
+| MetroBiz Advisor | `https://metro-biz-advisor-is7024-e5gcbdfqhuaddggw.mexicocentral-01.azurewebsites.net/api/history` | Partner page history (RESTful JSON) | Partner service response |
  
 **How we combine them:** Both APIs identify a book by its **ISBN-13**. When Google Books returns a book, we use its ISBN-13 to look up the same book in Open Library and fill in anything missing, such as the cover. Each book is saved once in our `Books` table, keyed by its unique ISBN-13. If a result has no ISBN-13, we use its ISBN-10.
-<!--| [Other team's service] | [Their JSON endpoint] | [What we use it for] |-->
+
+### BookNest JSON feed
+
+The public, read-only JSON feed provides:
+
+- `GET /api/books` for the collection of books.
+- `GET /api/books/{id}` for one book by BookNest ID.
+- Eight fields: `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`.
+- Anonymous access and CORS for GET requests.
 
 ---
 
@@ -461,4 +471,4 @@ Reviews, comments, and likes are separate from reading progress so community con
 
 ### Weekly Meeting
 
-**Mondays, 4:00–4:30 PM ET, on Microsoft Teams.** Each member shares what they finished, what's next, and anything blocking them, and then we update the GitHub Project board.
+**Mondays, 4:00–4:30 PM ET, on Microsoft Teams.** Each member shares what they finished, what's next, and anything blocking them, and then we update the Jira board.
