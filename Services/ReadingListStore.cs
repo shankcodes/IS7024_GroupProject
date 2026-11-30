@@ -98,32 +98,6 @@ public sealed class ReadingListStore(ApplicationDbContext dbContext)
         return true;
     }
 
-    /// <summary>Books finished in the given year and that year's goal (null when no goal is set).</summary>
-    public async Task<(int Finished, int? Target)> GetGoalProgressAsync(
-        int userId,
-        int year,
-        CancellationToken cancellationToken = default)
-    {
-        DateTime yearStart = new(year, 1, 1);
-        DateTime nextYearStart = yearStart.AddYears(1);
-
-        int finished = await dbContext.ReadingLists
-            .AsNoTracking()
-            .CountAsync(entry => entry.UserId == userId
-                && entry.Status == ReadingStatus.Finished
-                && entry.FinishedDate >= yearStart
-                && entry.FinishedDate < nextYearStart,
-                cancellationToken);
-
-        int? target = await dbContext.ReadingGoals
-            .AsNoTracking()
-            .Where(goal => goal.UserId == userId && goal.Year == year)
-            .Select(goal => (int?)goal.TargetBooks)
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return (finished, target);
-    }
-
     public async Task<bool> RemoveBookAsync(
         int userId,
         int readingListId,
