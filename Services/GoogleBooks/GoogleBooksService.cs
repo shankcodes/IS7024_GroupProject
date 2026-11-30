@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text.RegularExpressions;
 
 namespace IS7024_GroupProject.Services.GoogleBooks;
 
@@ -10,7 +12,7 @@ namespace IS7024_GroupProject.Services.GoogleBooks;
 // already has its BaseAddress (https://www.googleapis.com/books/v1/) and Timeout set.
 public class GoogleBooksService : IGoogleBooksService
 {
-    // Shown when neither Google Books nor Open Library has a cover (also used when a result has no ISBN)
+    // Shown when neither Google Books nor Open Library has a cover.
     public const string PlaceholderCoverUrl = "/images/no-cover.svg";
     public const string OpenLibraryCoverUrlFormat = "https://covers.openlibrary.org/b/isbn/{0}-M.jpg?default=false";
 
@@ -28,9 +30,11 @@ public class GoogleBooksService : IGoogleBooksService
         _logger = logger;
     }
 
-    public async Task<BookSearchResult> SearchAsync(string? query, CancellationToken cancellationToken = default)
+    public async Task<BookSearchResult> SearchAsync(
+        string? query,
+        CancellationToken cancellationToken = default)
     {
-        // Rule: empty or whitespace search -> show a message and do NOT call the API.
+        // Empty or whitespace search: do not call the API.
         if (string.IsNullOrWhiteSpace(query))
         {
             return BookSearchResult.EmptyQuery();
@@ -39,36 +43,40 @@ public class GoogleBooksService : IGoogleBooksService
         string requestUrl = BuildRequestUrl(query.Trim());
 
         GoogleBooksResponse? response;
+
         try
         {
-            using HttpResponseMessage httpResponse = await _httpClient.GetAsync(requestUrl, cancellationToken);
+            using HttpResponseMessage httpResponse =
+                await _httpClient.GetAsync(requestUrl, cancellationToken);
 
             if (!httpResponse.IsSuccessStatusCode)
             {
-                // e.g. 400 (bad key), 403 (quota used up), 429, 500, 503
-                _logger.LogWarning("Google Books returned {StatusCode} for query '{Query}'.",
+                _logger.LogWarning(
+                    "Google Books returned {StatusCode} for query '{Query}'.",
                     (int)httpResponse.StatusCode, query);
+
                 return BookSearchResult.ServiceUnavailable();
             }
 
-            response = await httpResponse.Content.ReadFromJsonAsync<GoogleBooksResponse>(cancellationToken);
+            response = await httpResponse.Content
+                .ReadFromJsonAsync<GoogleBooksResponse>(cancellationToken);
         }
         catch (HttpRequestException ex)
         {
-            // No internet, DNS failure, connection refused, ...
             _logger.LogWarning(ex, "Could not reach Google Books.");
             return BookSearchResult.ServiceUnavailable();
         }
-        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        catch (TaskCanceledException ex)
+            when (!cancellationToken.IsCancellationRequested)
         {
-            // HttpClient.Timeout was reached (the caller did not cancel).
             _logger.LogWarning(ex, "Google Books timed out.");
             return BookSearchResult.ServiceUnavailable();
         }
         catch (JsonException ex)
         {
-            // Google Books sent something that is not the JSON we expect.
-            _logger.LogWarning(ex, "Google Books returned JSON we could not read.");
+            _logger.LogWarning(
+                ex, "Google Books returned JSON we could not read.");
+
             return BookSearchResult.ServiceUnavailable();
         }
 
@@ -79,16 +87,20 @@ public class GoogleBooksService : IGoogleBooksService
         }
 
         var books = new List<BookSearchItem>();
+
         foreach (GoogleBooksVolume volume in response.Items)
         {
             BookSearchItem? book = MapToSearchItem(volume);
+
             if (book != null)
             {
                 books.Add(book);
             }
         }
 
-        return books.Count > 0 ? BookSearchResult.Success(books) : BookSearchResult.NoResults();
+        return books.Count > 0
+            ? BookSearchResult.Success(books)
+            : BookSearchResult.NoResults();
     }
 
     public async Task<BookSearchItem?> GetByIdAsync(
@@ -143,13 +155,12 @@ public class GoogleBooksService : IGoogleBooksService
     // Example result: volumes?q=Andy%20Weir&printType=books&maxResults=20&key=YOUR_KEY
     private string BuildRequestUrl(string query)
     {
-        // A plain q (no intitle:/inauthor:) searches titles AND authors,
-        // so one search box works for "The Hobbit" and for "Andy Weir".
+        // Searches both titles and authors.
         string url = $"volumes?q={Uri.EscapeDataString(query)}"
                    + "&printType=books"
                    + $"&maxResults={Math.Clamp(_options.MaxResults, 1, 40)}";
 
-        // The key comes from user secrets / configuration, never from the code.
+        // The API key comes from user secrets or configuration.
         if (!string.IsNullOrWhiteSpace(_options.ApiKey))
         {
             url += $"&key={Uri.EscapeDataString(_options.ApiKey)}";
@@ -158,17 +169,35 @@ public class GoogleBooksService : IGoogleBooksService
         return url;
     }
 
-    // Turns one Google Books volume into a BookSearchItem. Returns null if the volume
-    // has no ID, title, or ISBN: Book.GoogleBooksId is required, and BN-12 needs an ISBN to match Open Library.
+    // Convert Google Books HTML descriptions into readable plain text.
+    // Preserve paragraph and line breaks and decode HTML entities.
+    private static string? ToPlainText(string? html) =>
+        string.IsNullOrWhiteSpace(html)
+            ? html
+            : WebUtility.HtmlDecode(Regex.Replace(
+                Regex.Replace(
+                    html,
+                    @"<br\s*/?>|</p>",
+                    "\n",
+                    RegexOptions.IgnoreCase),
+                "<[^>]+>",
+                string.Empty)).Trim();
+
+    // Turns one Google Books volume into a BookSearchItem.
+    // Returns null if the volume has no ID, title, or ISBN.
     public static BookSearchItem? MapToSearchItem(GoogleBooksVolume volume)
     {
         GoogleBooksVolumeInfo? info = volume.VolumeInfo;
-        if (string.IsNullOrWhiteSpace(volume.Id) || info == null || string.IsNullOrWhiteSpace(info.Title))
+
+        if (string.IsNullOrWhiteSpace(volume.Id)
+            || info == null
+            || string.IsNullOrWhiteSpace(info.Title))
         {
             return null;
         }
 
         string? isbn = PickIsbn(info.IndustryIdentifiers);
+
         if (isbn == null)
         {
             return null;
@@ -211,21 +240,26 @@ public class GoogleBooksService : IGoogleBooksService
         };
     }
 
-    // ISBN-13 first; if there is none, use the ISBN-10 (team rule).
-    public static string? PickIsbn(List<GoogleBooksIndustryIdentifier>? identifiers)
+    // ISBN-13 first; if there is none, use ISBN-10.
+    public static string? PickIsbn(
+        List<GoogleBooksIndustryIdentifier>? identifiers)
     {
         if (identifiers == null)
         {
             return null;
         }
 
-        string? isbn13 = identifiers.FirstOrDefault(i => i.Type == "ISBN_13")?.Identifier;
+        string? isbn13 = identifiers
+            .FirstOrDefault(i => i.Type == "ISBN_13")?.Identifier;
+
         if (!string.IsNullOrWhiteSpace(isbn13))
         {
             return isbn13.Trim();
         }
 
-        string? isbn10 = identifiers.FirstOrDefault(i => i.Type == "ISBN_10")?.Identifier;
+        string? isbn10 = identifiers
+            .FirstOrDefault(i => i.Type == "ISBN_10")?.Identifier;
+
         if (!string.IsNullOrWhiteSpace(isbn10))
         {
             return isbn10.Trim();
@@ -234,12 +268,15 @@ public class GoogleBooksService : IGoogleBooksService
         return null;
     }
 
-    // Prefer the Google Books "thumbnail", then "smallThumbnail". If neither exists, use the
-    // Open Library cover for the ISBN; if there's no ISBN, use our placeholder. If Open Library
-    // has no cover, the <img> onerror on the page swaps in the placeholder.
-    public static string PickCoverUrl(GoogleBooksImageLinks? imageLinks, string? isbn)
+    // Prefer Google Books covers, then Open Library,
+    // and finally the local placeholder.
+    public static string PickCoverUrl(
+        GoogleBooksImageLinks? imageLinks,
+        string? isbn)
     {
-        string? url = imageLinks?.Thumbnail ?? imageLinks?.SmallThumbnail;
+        string? url = imageLinks?.Thumbnail
+                      ?? imageLinks?.SmallThumbnail;
+
         if (string.IsNullOrWhiteSpace(url))
         {
             return string.IsNullOrWhiteSpace(isbn)
@@ -247,13 +284,13 @@ public class GoogleBooksService : IGoogleBooksService
                 : string.Format(OpenLibraryCoverUrlFormat, isbn);
         }
 
-        // Google Books often sends "http://books.google.com/..." links.
-        // Browsers block or warn about http images on an https site, so switch to https.
-        if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        // Convert HTTP image URLs to HTTPS.
+        if (url.StartsWith(
+            "http://", StringComparison.OrdinalIgnoreCase))
         {
             url = "https://" + url.Substring("http://".Length);
         }
 
         return url;
     }
-}
+}   

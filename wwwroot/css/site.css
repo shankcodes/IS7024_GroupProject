@@ -11,6 +11,7 @@
 html {
   font-size: 14px;
   position: relative;
+  position: relative;
   min-height: 100%;
   background: var(--booknest-cream);
 }
@@ -352,13 +353,14 @@ body {
 }
 
 .book-details {
-  display: grid;
-  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
-  gap: 2rem;
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid var(--booknest-line);
-  border-radius: 1rem;
-  background: var(--booknest-paper);
+    white-space: pre-line;
+    display: grid;
+    grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+    gap: 2rem;
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--booknest-line);
+    border-radius: 1rem;
+    background: var(--booknest-paper);
 }
 
 .book-details-back { margin-bottom: 1rem; }
