@@ -6,7 +6,7 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 
 ## Ordered Tasks
 
-- [ ] **T001 [P] [AC1] Add aggregation and ordering query tests**
+- [x] **T001 [P] [AC1] Add aggregation and ordering query tests**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BookFeedQueryTests.cs`
   - Add SQLite in-memory tests for:
 	- The Martian on 3 lists with ratings 4 and 5 returns `readerCount` 3, `ratingCount` 2, and `averageRating` 4.5.
@@ -14,7 +14,7 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 	- Ratings 4, 4, and 5 round to `averageRating` 4.3.
   - **Test first**: These tests must be written and run before implementing `BookFeedQuery`.
 
-- [ ] **T002 [P] [AC1, AC2] Add nullable-rating and collection/detail query tests**
+- [x] **T002 [P] [AC1, AC2] Add nullable-rating and collection/detail query tests**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BookFeedQueryTests.cs`
   - Add SQLite in-memory tests for:
 	- One review rated 4 plus one review with no rating returns `ratingCount` 1 and `averageRating` 4.0.
@@ -22,22 +22,22 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 	- A book on nobody’s list is absent from `GetAllAsync`, while `GetByIdAsync` returns it with `readerCount` 0.
   - **Test first**: These tests must be written and run before implementing `BookFeedQuery`.
 
-- [ ] **T003 [P] [AC3] Add missing-detail query test**
+- [x] **T003 [P] [AC3] Add missing-detail query test**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BookFeedQueryTests.cs`
   - Add a test proving `GetByIdAsync(9999)` returns `null`, establishing the query behavior required for the endpoint’s 404 response.
   - **Test first**: This test must be written and run before implementing `BookFeedQuery` or the endpoint.
 
-- [ ] **T004 [P] [AC4] Add the exact DTO contract test**
+- [x] **T004 [P] [AC4] Add the exact DTO contract test**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BookFeedContractTests.cs`
   - Add a reflection-based test proving `BookFeedItem` has exactly these public properties and no others: `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`.
   - **Test first**: This test must be written and run before implementing `Api/BookFeedItem.cs`.
 
-- [ ] **T005 [P] [AC5, AC6] Add the endpoint source-contract test**
+- [x] **T005 [P] [AC5, AC6] Add the endpoint source-contract test**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BooksEndpointsTests.cs`
   - Add a static source-contract test proving `BooksEndpoints.cs` contains `AllowAnonymous` and `RequireCors("PublicBooksFeed")`, exposes only GET feed routes, and does not add write mappings.
   - **Test first**: This test must be written and run before implementing `Api/BooksEndpoints.cs`.
 
-- [ ] **T006 [P] [AC1, AC3, AC4] Add direct endpoint handler tests**
+- [x] **T006 [P] [AC1, AC3, AC4] Add direct endpoint handler tests**
   - **File**: `tests/IS7024_GroupProject.Tests/Api/BooksEndpointsTests.cs`
   - Use the existing SQLite in-memory setup and call the handlers directly:
 	- `GetBookByIdAsync(9999)` returns `NotFound`.
@@ -45,18 +45,18 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 	- Serialize the `Ok` value with `JsonSerializerDefaults.Web` and assert the JSON property names are exactly `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`, with no `userId`, `email`, `userName`, or `review` fields.
   - These tests must be written and run before implementing the endpoint handlers.
 
-- [ ] **T007 [AC4] Implement the feed DTO**
+- [x] **T007 [AC4] Implement the feed DTO**
   - **File**: `Api/BookFeedItem.cs`
   - Create the public record with exactly `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`, using nullable types for `coverUrl` and `averageRating` as required by the contract.
   - Make the tests from T004 pass without exposing identity or review fields.
 
-- [ ] **T008 [AC1, AC2, AC3] Implement the database query service**
+- [x] **T008 [AC1, AC2, AC3] Implement the database query service**
   - **File**: `Api/BookFeedQuery.cs`
   - Create the scoped query service with `GetAllAsync()` and `GetByIdAsync(int id)` using `ApplicationDbContext`, asynchronous EF Core operations, and `AsNoTracking`.
   - Implement database-side aggregates: distinct reader counts, rating counts and averages from only `BookReviews` with valid `Rating` values 1–5, ignoring unrated reviews, one-decimal `MidpointRounding.AwayFromZero` rounding, null average when there are no ratings, collection eligibility/order, title/author omission, and unlisted detail behavior.
 	- Make the tests from T001–T003 pass.
 
-- [ ] **T009 [AC3, AC5, AC6] Implement the feed endpoint handlers and mappings**
+- [x] **T009 [AC3, AC5, AC6] Implement the feed endpoint handlers and mappings**
   - **File**: `Api/BooksEndpoints.cs`
 	- Add public static `GetBooksAsync(BookFeedQuery query, CancellationToken ct)` returning `Ok<IReadOnlyList<BookFeedItem>>` and public static `GetBookByIdAsync(int id, BookFeedQuery query, CancellationToken ct)` returning `Results<Ok<BookFeedItem>, NotFound>`.
   - Add `MapBooksFeed(this WebApplication app)` with anonymous `GET /api/books` and `GET /api/books/{id:int}` routes mapped to those handlers, returning JSON 200 responses for results and 404 for missing detail records.
