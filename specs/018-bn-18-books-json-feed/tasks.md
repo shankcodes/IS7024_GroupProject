@@ -37,30 +37,39 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
   - Add a static source-contract test proving `BooksEndpoints.cs` contains `AllowAnonymous` and `RequireCors("PublicBooksFeed")`, exposes only GET feed routes, and does not add write mappings.
   - **Test first**: This test must be written and run before implementing `Api/BooksEndpoints.cs`.
 
-- [ ] **T006 [AC4] Implement the feed DTO**
+- [ ] **T006 [P] [AC1, AC3, AC4] Add direct endpoint handler tests**
+  - **File**: `tests/IS7024_GroupProject.Tests/Api/BooksEndpointsTests.cs`
+  - Use the existing SQLite in-memory setup and call the handlers directly:
+	- `GetBookByIdAsync(9999)` returns `NotFound`.
+	- `GetBooksAsync` returns `Ok` with the expected items.
+	- Serialize the `Ok` value with `JsonSerializerDefaults.Web` and assert the JSON property names are exactly `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`, with no `userId`, `email`, `userName`, or `review` fields.
+  - These tests must be written and run before implementing the endpoint handlers.
+
+- [ ] **T007 [AC4] Implement the feed DTO**
   - **File**: `Api/BookFeedItem.cs`
   - Create the public record with exactly `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`, using nullable types for `coverUrl` and `averageRating` as required by the contract.
   - Make the tests from T004 pass without exposing identity or review fields.
 
-- [ ] **T007 [AC1, AC2, AC3] Implement the database query service**
+- [ ] **T008 [AC1, AC2, AC3] Implement the database query service**
   - **File**: `Api/BookFeedQuery.cs`
   - Create the scoped query service with `GetAllAsync()` and `GetByIdAsync(int id)` using `ApplicationDbContext`, asynchronous EF Core operations, and `AsNoTracking`.
   - Implement database-side aggregates: distinct reader counts, rating counts and averages from only `BookReviews` with valid `Rating` values 1–5, ignoring unrated reviews, one-decimal `MidpointRounding.AwayFromZero` rounding, null average when there are no ratings, collection eligibility/order, title/author omission, and unlisted detail behavior.
-  - Make the tests from T001–T003 pass.
+	- Make the tests from T001–T003 pass.
 
-- [ ] **T008 [AC3, AC5, AC6] Implement the feed endpoint mappings**
+- [ ] **T009 [AC3, AC5, AC6] Implement the feed endpoint handlers and mappings**
   - **File**: `Api/BooksEndpoints.cs`
-  - Add `MapBooksFeed(this WebApplication app)` with anonymous `GET /api/books` and `GET /api/books/{id:int}` routes, returning JSON 200 responses for results and 404 for missing detail records.
+	- Add public static `GetBooksAsync(BookFeedQuery query, CancellationToken ct)` returning `Ok<IReadOnlyList<BookFeedItem>>` and public static `GetBookByIdAsync(int id, BookFeedQuery query, CancellationToken ct)` returning `Results<Ok<BookFeedItem>, NotFound>`.
+  - Add `MapBooksFeed(this WebApplication app)` with anonymous `GET /api/books` and `GET /api/books/{id:int}` routes mapped to those handlers, returning JSON 200 responses for results and 404 for missing detail records.
   - Apply `AllowAnonymous()` and `RequireCors("PublicBooksFeed")` to both feed endpoints and add no write routes.
-  - Make the source-contract test from T005 pass and verify the missing-ID behavior from T003 through the endpoint contract.
+	- Make the tests from T005 and T006 pass.
 
-- [ ] **T009 [AC5, AC6] Register the feed in Program.cs**
+- [ ] **T010 [AC5, AC6] Register the feed in Program.cs**
   - **File**: `Program.cs`
   - Register `BookFeedQuery` with the appropriate scoped lifetime.
   - Configure the `PublicBooksFeed` CORS policy with any origin, GET, and any headers without credentials.
   - Place CORS middleware correctly in the existing pipeline and call `MapBooksFeed()` without changing unrelated Razor Pages behavior.
 
-- [ ] **T010 [AC1–AC6] Build, test, and manually validate the feature**
+- [ ] **T011 [AC1–AC6] Build, test, and manually validate the feature**
   - Run the focused BN-18 API tests, then run:
 	- `dotnet build IS7024_GroupProject.slnx`
 	- `dotnet test`
@@ -69,12 +78,12 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 
 ## Dependencies and Order
 
-- T001, T002, T003, T004, and T005 are test-first tasks and may be prepared in parallel, but each must precede the implementation task it tests.
-- T006 depends on T004.
-- T007 depends on T001, T002, and T003.
-- T008 depends on T005 and T007.
-- T009 depends on T008.
-- T010 depends on T006–T009.
+- T001, T002, T003, T004, T005, and T006 are test-first tasks and may be prepared in parallel, but each must precede the implementation task it tests.
+- T007 depends on T004.
+- T008 depends on T001, T002, and T003.
+- T009 depends on T005, T006, T007, and T008.
+- T010 depends on T009.
+- T011 depends on T007–T010.
 
 ## Acceptance-Criterion Coverage
 
@@ -82,7 +91,7 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
 |---|---|
 | AC1 — Reader/rating aggregation, rounding, and ordering | T001, T002, T007, T010 |
 | AC2 — No ratings produce `null` average and zero count | T002, T007, T010 |
-| AC3 — Detail lookup, unlisted books, and missing ID 404 | T003, T007, T008, T010 |
-| AC4 — Exact eight-field public contract and no personal/review data | T004, T006, T010 |
-| AC5 — Anonymous access | T005, T008, T009, T010 |
-| AC6 — PublicBooksFeed CORS | T005, T008, T009, T010 |
+| AC3 — Detail lookup, unlisted books, and missing ID 404 | T003, T006, T008, T009, T011 |
+| AC4 — Exact eight-field public contract and no personal/review data | T004, T006, T007, T011 |
+| AC5 — Anonymous access | T005, T009, T010, T011 |
+| AC6 — PublicBooksFeed CORS | T005, T009, T010, T011 |
