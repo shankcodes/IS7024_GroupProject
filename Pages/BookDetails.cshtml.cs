@@ -41,6 +41,19 @@ public sealed class BookDetailsModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Query { get; set; }
 
+    /// <summary>Where the reader opened Book Details from: "home" or "list". Used for the Back link.</summary>
+    [BindProperty(SupportsGet = true)]
+    public string? From { get; set; }
+
+    /// <summary>
+    /// The page the Back link returns to: "search" when a search is in progress,
+    /// "list" when opened from My List, otherwise "home".
+    /// </summary>
+    public string BackTarget =>
+        !string.IsNullOrWhiteSpace(Query) ? "search"
+        : string.Equals(From, "list", StringComparison.OrdinalIgnoreCase) ? "list"
+        : "home";
+
     public string? ErrorMessage { get; private set; }
 
     public bool CanRate { get; private set; }
@@ -107,7 +120,8 @@ public sealed class BookDetailsModel : PageModel
             return RedirectToPage(new
             {
                 googleBooksId,
-                query = Query
+                query = Query,
+                from = From
             });
         }
 
@@ -126,7 +140,8 @@ public sealed class BookDetailsModel : PageModel
         return RedirectToPage(new
         {
             googleBooksId = googleBooksId.Trim(),
-            query = Query
+            query = Query,
+            from = From
         });
     }
 
@@ -212,7 +227,9 @@ public sealed class BookDetailsModel : PageModel
 
         return RedirectToPage(new
         {
-            id = ReviewInput.BookId
+            id = ReviewInput.BookId,
+            query = Query,
+            from = From
         });
     }
 

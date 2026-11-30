@@ -45,7 +45,8 @@
                     <div class="reading-list-card-body">
                         <h3 class="reading-list-book-title">
                             <a asp-page="/BookDetails"
-                               asp-route-id="@entry.BookId">
+                               asp-route-id="@entry.BookId"
+                               asp-route-from="list">
                                 @entry.Book.Title
                             </a>
                         </h3>
@@ -122,7 +123,7 @@
                         {
                             <p class="reading-list-finished-date">
                                 Finished @entry.FinishedDate.Value.ToString("d")
-                                · <a asp-page="/BookDetails" asp-route-id="@entry.BookId">Rate &amp; review</a>
+                                · <a asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="list">Rate &amp; review</a>
                             </p>
                         }
 

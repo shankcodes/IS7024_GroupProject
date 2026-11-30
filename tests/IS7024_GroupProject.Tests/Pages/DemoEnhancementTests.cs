@@ -212,6 +212,40 @@ public sealed class DemoEnhancementTests
     }
 
     [Fact]
+    public async Task BookDetails_BackLinkFollowsWhereTheReaderCameFrom()
+    {
+        await using var connection = await OpenAsync();
+        await using var context = await CreateContextAsync(connection);
+        var reader = CreateUser(1);
+        var book = CreateBook("Dune", "volume-dune-back");
+        context.Users.Add(reader);
+        context.ReadingLists.Add(new ReadingList { User = reader, Book = book, Status = ReadingStatus.Reading });
+        await context.SaveChangesAsync();
+
+        // On the reader's list, but opened from Home: Back goes Home, not to My List.
+        var fromHome = CreateBookDetailsModel(context, reader, new FakeGoogleBooksService());
+        fromHome.From = "home";
+        await fromHome.OnGetAsync(book.BookId, CancellationToken.None);
+        Assert.True(fromHome.IsOnList);
+        Assert.Equal("home", fromHome.BackTarget);
+
+        var fromList = CreateBookDetailsModel(context, reader, new FakeGoogleBooksService());
+        fromList.From = "list";
+        await fromList.OnGetAsync(book.BookId, CancellationToken.None);
+        Assert.Equal("list", fromList.BackTarget);
+
+        var noSource = CreateBookDetailsModel(context, reader, new FakeGoogleBooksService());
+        await noSource.OnGetAsync(book.BookId, CancellationToken.None);
+        Assert.Equal("home", noSource.BackTarget);
+
+        var fromSearch = CreateBookDetailsModel(context, reader, new FakeGoogleBooksService());
+        fromSearch.From = "list";
+        fromSearch.Query = "Dune";
+        await fromSearch.OnGetAsync(book.BookId, CancellationToken.None);
+        Assert.Equal("search", fromSearch.BackTarget);
+    }
+
+    [Fact]
     public void DisplayName_NeverShowsTheEmailDomain()
     {
         Assert.Equal("sashaank", BookRatings.DisplayName("sashaank@example.com"));
