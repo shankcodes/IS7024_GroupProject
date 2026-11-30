@@ -809,7 +809,6 @@ fieldset:disabled .star-rating-label {
 .goal-form .btn { width: 100%; }
 
 /* ---------- Signed-in reader in the navbar ---------- */
-.site-navbar .navbar-nav .navbar-user { gap: .5rem; padding: .3rem .85rem .3rem .3rem; color: var(--booknest-ink); background: #f1f4ec; }
-.site-navbar .navbar-nav .navbar-user:hover { background: #e8eee1; color: var(--booknest-sage-dark); }
+.site-navbar .navbar-nav .navbar-user { gap: .5rem; padding: .3rem .85rem .3rem .3rem; color: var(--booknest-ink); background: #f1f4ec; cursor: default; }
 .navbar-user-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--booknest-sage-dark); color: #fff; font-size: .9rem; font-weight: 700; }
 .navbar-user-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
