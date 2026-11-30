@@ -167,7 +167,7 @@ else
                         <article class="compact-book-card">
                             <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
                             <div>
-                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h3>
+                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="home">@entry.Book.Title</a></h3>
                                 <p>@entry.Book.Author</p>
                                 <partial name="_RatingBadge" model="Model.GetDashboardRating(entry.BookId)" />
                             </div>
@@ -191,7 +191,7 @@ else
                         <article class="compact-book-card">
                             <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
                             <div>
-                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h3>
+                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="home">@entry.Book.Title</a></h3>
                                 <p>@entry.Book.Author</p>
                                 <partial name="_RatingBadge" model="Model.GetDashboardRating(entry.BookId)" />
                             </div>
@@ -220,7 +220,7 @@ else
                             <article class="compact-book-card finished-book-card">
                                 <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
                                 <div>
-                                    <h4><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h4>
+                                    <h4><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="home">@entry.Book.Title</a></h4>
                                     <p>@entry.Book.Author</p>
                                     @if (Model.MyRatings.TryGetValue(entry.BookId, out int myRating))
                                     {
@@ -228,7 +228,7 @@ else
                                     }
                                     else
                                     {
-                                        <a class="rate-it-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">Rate it ☆</a>
+                                        <a class="rate-it-link" asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="home">Rate it ☆</a>
                                     }
                                 </div>
                             </article>
@@ -248,9 +248,9 @@ else
             @foreach (var review in Model.RecentReviews)
             {
                 <article class="community-review-card">
-                    <a class="compact-cover" asp-page="/BookDetails" asp-route-id="@review.BookId" aria-label="View details for @review.BookTitle">@IndexModel.CreateCoverImage(review.CoverUrl, review.BookTitle, "book-cover")</a>
+                    <a class="compact-cover" asp-page="/BookDetails" asp-route-id="@review.BookId" asp-route-from="home" aria-label="View details for @review.BookTitle">@IndexModel.CreateCoverImage(review.CoverUrl, review.BookTitle, "book-cover")</a>
                     <div class="community-review-body">
-                        <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@review.BookId">@review.BookTitle</a></h3>
+                        <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@review.BookId" asp-route-from="home">@review.BookTitle</a></h3>
                         <partial name="_Stars" model="review.Rating" />
                         @if (!string.IsNullOrWhiteSpace(review.Summary))
                         {

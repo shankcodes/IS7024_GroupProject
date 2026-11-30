@@ -18,11 +18,11 @@ else
     }
 
     <p class="book-details-back">
-        @if (!string.IsNullOrWhiteSpace(Model.Query))
+        @if (Model.BackTarget == "search")
         {
             <a asp-page="/Index" asp-route-query="@Model.Query">&larr; Back to Search Results</a>
         }
-        else if (Model.IsOnList)
+        else if (Model.BackTarget == "list")
         {
             <a asp-page="/ReadingList">&larr; Back to My List</a>
         }
@@ -106,6 +106,7 @@ else
                             <input type="hidden" name="author" value="@Model.GoogleBook.Author" />
                             <input type="hidden" name="coverUrl" value="@Model.GoogleBook.CoverUrl" />
                             <input type="hidden" asp-for="Query" />
+                            <input type="hidden" name="From" value="@Model.From" />
                             <button type="submit" class="btn btn-primary">Add to My List</button>
                         </form>
                     }
@@ -130,7 +131,7 @@ else
                     <section class="review-form my-review" aria-labelledby="review-heading">
                         <div class="my-review-heading">
                             <h2 id="review-heading">Your rating</h2>
-                            <a class="btn btn-outline-primary btn-sm" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-edit="true" asp-route-query="@Model.Query">Edit my review</a>
+                            <a class="btn btn-outline-primary btn-sm" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-edit="true" asp-route-query="@Model.Query" asp-route-from="@Model.From">Edit my review</a>
                         </div>
                         <partial name="_Stars" model="Model.MyReview!.Rating!.Value" />
                         @if (!string.IsNullOrWhiteSpace(Model.MyReview.Summary))
@@ -155,6 +156,8 @@ else
 
                         <form method="post" asp-page-handler="SaveReview">
                             <input type="hidden" asp-for="ReviewInput.BookId" />
+                            <input type="hidden" name="Query" value="@Model.Query" />
+                            <input type="hidden" name="From" value="@Model.From" />
 
                         <fieldset class="mb-3" @(Model.CanRate ? null : "disabled")>
                             <legend class="form-label mb-2">Rating</legend>
@@ -206,7 +209,7 @@ else
                         </button>
                         @if (Model.HasMyRating)
                         {
-                            <a class="btn btn-link" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-query="@Model.Query">Cancel</a>
+                            <a class="btn btn-link" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-query="@Model.Query" asp-route-from="@Model.From">Cancel</a>
                         }
                         </form>
                     </section>
