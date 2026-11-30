@@ -19,7 +19,8 @@ As another IS7024 team, I want to retrieve BookNest books and rating summaries a
 
 1. **Given** “The Martian” is on 3 readers’ lists and has ratings of 4 and 5, **When** I call `GET /api/books`, **Then** it appears with `readerCount` 3, `ratingCount` 2, and `averageRating` 4.5.
 2. **Given** a book is on at least one reader’s list and has no ratings, **When** I call `GET /api/books`, **Then** its `averageRating` is `null` and its `ratingCount` is 0.
-3. **Given** multiple books are eligible for the feed, **When** I call `GET /api/books`, **Then** every eligible book appears once, ordered by `readerCount` descending and then `title` ascending.
+3. **Given** a book has one review rated 4 and one review without a rating, **When** I call `GET /api/books`, **Then** its `ratingCount` is 1 and its `averageRating` is 4.0.
+4. **Given** multiple books are eligible for the feed, **When** I call `GET /api/books`, **Then** every eligible book appears once, ordered by `readerCount` descending and then `title` ascending.
 
 ---
 
@@ -80,10 +81,9 @@ As another IS7024 team, I want browser clients hosted on another site to call th
 - **FR-009a**: Books with a null or empty `title` or `author` MUST be omitted from endpoint responses; for `GET /api/books/{id}`, the omitted record MUST be treated as not found and return HTTP 404.
 - **FR-010**: `coverUrl` MUST be nullable.
 - **FR-011**: `averageRating` MUST be nullable when the book has no ratings and MUST be rounded to one decimal place when ratings exist.
-- **FR-012**: `ratingCount` MUST equal the number of ratings associated with the book, including ratings whose numeric value is null.
+- **FR-012**: `ratingCount` MUST equal the number of `BookReviews` records whose `Rating` has a value from 1 through 5; reviews without a rating MUST be ignored.
 - **FR-013**: `readerCount` MUST equal the number of distinct readers whose lists contain the book.
-- **FR-013a**: A rating whose numeric value is null MUST contribute 0 to the average-rating calculation.
-- **FR-013b**: A rating whose numeric value is null MUST still count toward `ratingCount`.
+- **FR-013a**: `averageRating` MUST be calculated only from `BookReviews` records whose `Rating` has a value from 1 through 5; reviews without a rating MUST be ignored.
 - **FR-013c**: For an existing book returned by `GET /api/books/{id}` that is on no reader’s list, `readerCount` MUST be 0 while available rating records still contribute to `ratingCount` and `averageRating`.
 - **FR-014**: The endpoints MUST NOT return user IDs, email addresses, user names, or review text.
 - **FR-015**: Both endpoints MUST be accessible without authentication and MUST NOT redirect anonymous callers to login.
@@ -118,7 +118,7 @@ As another IS7024 team, I want browser clients hosted on another site to call th
 
 - BookNest IDs are the existing `Book` entity IDs and are exposed as `bookId`.
 - A reader is counted once per book even if the underlying data contains multiple list records for that reader.
-- Ratings are the existing `BookReviews` records; every rating record counts toward `ratingCount`, including records with a null `Rating`, and a null `Rating` contributes 0 to `averageRating`. Review text and reviewer identity are excluded from all API contracts.
+- Ratings are the existing `BookReviews` records whose `Rating` has a value from 1 through 5; reviews without a rating are ignored for both `ratingCount` and `averageRating`, matching the existing Book Details calculation. Review text and reviewer identity are excluded from all API contracts.
 - An existing book may be returned by `GET /api/books/{id}` even if no reader currently has it on a reading list.
 - An unlisted detail book reports `readerCount` 0 while retaining available rating aggregates.
 - Books with a null or empty `Title` or `Author` are omitted from the collection and treated as not found by the detail endpoint.
