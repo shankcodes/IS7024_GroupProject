@@ -73,7 +73,7 @@ As another IS7024 team, I want browser clients hosted on another site to call th
 - **FR-003**: Both endpoints MUST return JSON with camelCase field names.
 - **FR-004**: `GET /api/books` MUST include every book that appears on at least one reader’s list, and MUST NOT include books with no reader-list entry.
 - **FR-005**: The collection response MUST contain each eligible book exactly once.
-- **FR-006**: The collection response MUST be ordered by `readerCount` from highest to lowest, then by `title` in ascending order.
+- **FR-006**: The collection response MUST be ordered by `readerCount` from highest to lowest, then by `title` in ascending order, then by `bookId` in ascending order.
 - **FR-007**: The detail response MUST return the requested book when its BookNest ID exists.
 - **FR-008**: The detail endpoint MUST return HTTP 404 when no book has the requested ID.
 - **FR-008a**: `GET /api/books/{id}` MUST return an existing book even when it is not present on any reader’s list.

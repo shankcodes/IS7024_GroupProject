@@ -11,6 +11,7 @@ public sealed class BookFeedQuery(ApplicationDbContext dbContext)
             .Where(book => book.ReaderCount > 0)
             .OrderByDescending(book => book.ReaderCount)
             .ThenBy(book => book.Title)
+            .ThenBy(book => book.BookId)
             .ToListAsync(cancellationToken);
 
         return rows.Select(CreateItem).ToArray();

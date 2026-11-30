@@ -40,6 +40,19 @@ public sealed class BookFeedQueryTests
     }
 
     [Fact]
+    public async Task GetAllAsync_OrdersSameTitleAndReaderCountByBookId()
+    {
+        await using var connection = await CreateConnectionAsync();
+        await using var context = await CreateContextAsync(connection);
+        var firstBook = await SeedBookAsync(context, "Same Title", "Author", "same-title-first", 1);
+        var secondBook = await SeedBookAsync(context, "Same Title", "Author", "same-title-second", 2);
+
+        var items = await new BookFeedQuery(context).GetAllAsync();
+
+        Assert.Equal([firstBook.BookId, secondBook.BookId], items.Select(item => item.BookId).ToArray());
+    }
+
+    [Fact]
     public async Task GetAllAsync_RoundsFourFourFiveToFourPointThree()
     {
         await using var connection = await CreateConnectionAsync();
