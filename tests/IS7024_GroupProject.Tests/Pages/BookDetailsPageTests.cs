@@ -2,6 +2,7 @@ using System.Security.Claims;
 using IS7024_GroupProject.Data;
 using IS7024_GroupProject.Models;
 using IS7024_GroupProject.Pages;
+using IS7024_GroupProject.Services.GoogleBooks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -320,12 +321,87 @@ public sealed class BookDetailsPageTests
         Assert.Contains("disabled=\"@(!Model.CanRate)\"", page);
     }
 
-    private static BookDetailsModel CreateModel(ApplicationDbContext context, User reader)
+    [Fact]
+    public async Task OnGetAsync_GoogleVolumeLoadsDetailsWithoutPersistedBook()
+    {
+        await using var connection = await CreateConnectionAsync();
+        await using var context = await CreateContextAsync(connection);
+        var model = CreateModel(context, CreateUser(1), new FakeGoogleBooksService
+        {
+            Detail = new BookSearchItem
+            {
+                GoogleBooksId = "volume-1",
+                Title = "The Martian",
+                Author = "Andy Weir",
+                Description = "The full description",
+                PublishedDate = "2014",
+                Categories = ["Science fiction"],
+                PageCount = 384,
+                Isbn13 = "9780804139021"
+            }
+        });
+        model.GoogleBooksId = "volume-1";
+        model.Query = "Andy Weir";
+
+        var result = await model.OnGetAsync(0, CancellationToken.None);
+
+        Assert.IsType<PageResult>(result);
+        Assert.Equal("The Martian", model.GoogleBook!.Title);
+        Assert.Null(model.Book);
+        Assert.False(model.IsOnList);
+    }
+
+    [Fact]
+    public async Task OnGetAsync_GoogleVolumeUsesPersistedBookForReviewAndListState()
+    {
+        await using var connection = await CreateConnectionAsync();
+        await using var context = await CreateContextAsync(connection);
+        var reader = CreateUser(1);
+        var book = CreateBook("The Martian");
+        book.GoogleBooksId = "volume-1";
+        context.Users.Add(reader);
+        context.Books.Add(book);
+        context.ReadingLists.Add(new ReadingList { User = reader, Book = book, Status = ReadingStatus.Finished });
+        await context.SaveChangesAsync();
+
+        var model = CreateModel(context, reader, new FakeGoogleBooksService
+        {
+            Detail = new BookSearchItem { GoogleBooksId = "volume-1", Title = "The Martian", Author = "Andy Weir" }
+        });
+        model.GoogleBooksId = "volume-1";
+
+        await model.OnGetAsync(0, CancellationToken.None);
+
+        Assert.Equal(book.BookId, model.Book!.BookId);
+        Assert.True(model.IsOnList);
+        Assert.True(model.CanRate);
+    }
+
+    [Fact]
+    public async Task OnPostAddToListAsync_UsesReadingListStoreAndPreventsDuplicate()
+    {
+        await using var connection = await CreateConnectionAsync();
+        await using var context = await CreateContextAsync(connection);
+        var reader = CreateUser(1);
+        context.Users.Add(reader);
+        await context.SaveChangesAsync();
+        var model = CreateModel(context, reader);
+
+        var firstResult = await model.OnPostAddToListAsync("volume-1", "The Martian", "Andy Weir", null, CancellationToken.None);
+        var secondResult = await model.OnPostAddToListAsync("volume-1", "The Martian", "Andy Weir", null, CancellationToken.None);
+
+        Assert.IsType<RedirectToPageResult>(firstResult);
+        Assert.IsType<RedirectToPageResult>(secondResult);
+        Assert.Single(await context.Books.ToListAsync());
+        Assert.Single(await context.ReadingLists.ToListAsync());
+    }
+
+    private static BookDetailsModel CreateModel(ApplicationDbContext context, User reader, IGoogleBooksService? googleBooksService = null)
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, reader.Id.ToString())],
             authenticationType: "Test"));
-        var model = new BookDetailsModel(context);
+        var model = new BookDetailsModel(context, googleBooksService);
         var services = new ServiceCollection()
             .AddLogging()
             .AddMvcCore()
@@ -343,6 +419,17 @@ public sealed class BookDetailsPageTests
             pageContext.ModelState);
         model.PageContext = pageContext;
         return model;
+    }
+
+    private sealed class FakeGoogleBooksService : IGoogleBooksService
+    {
+        public BookSearchItem? Detail { get; init; }
+
+        public Task<BookSearchResult> SearchAsync(string? query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(BookSearchResult.NoResults());
+
+        public Task<BookSearchItem?> GetByIdAsync(string? volumeId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Detail);
     }
 
     private static async Task<(User Reader, Book Book)> CreateFinishedBookAsync(
