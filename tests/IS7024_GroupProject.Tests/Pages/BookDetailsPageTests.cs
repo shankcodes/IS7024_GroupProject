@@ -401,7 +401,9 @@ public sealed class BookDetailsPageTests
         var principal = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, reader.Id.ToString())],
             authenticationType: "Test"));
-        var model = new BookDetailsModel(context, googleBooksService);
+        var model = new BookDetailsModel(
+    context,
+    googleBooksService ?? new FakeGoogleBooksService());
         var services = new ServiceCollection()
             .AddLogging()
             .AddMvcCore()

@@ -11,7 +11,6 @@
 html {
   font-size: 14px;
   position: relative;
-  position: relative;
   min-height: 100%;
   background: var(--booknest-cream);
 }
@@ -353,7 +352,6 @@ body {
 }
 
 .book-details {
-    white-space: pre-line;
     display: grid;
     grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
     gap: 2rem;
