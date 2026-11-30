@@ -37,6 +37,12 @@
                                asp-page="/ReadingList">My Reading List</a>
                         </li>
                         <li class="nav-item">
+                         <a class="nav-link @(currentPage == "/Partner" ? "active" : null)"
+                            aria-current="@(currentPage == "/Partner" ? "page" : null)"
+                            asp-area=""
+                            asp-page="/Partner">Partner</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link @(currentPage == "/Privacy" ? "active" : null)"
                                aria-current="@(currentPage == "/Privacy" ? "page" : null)"
                                asp-area=""

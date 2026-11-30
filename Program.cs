@@ -2,6 +2,7 @@ using IS7024_GroupProject.Data;
 using IS7024_GroupProject.Models;
 using IS7024_GroupProject.Services;
 using IS7024_GroupProject.Services.GoogleBooks;
+using IS7024_GroupProject.Services.MetroBiz;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -34,6 +35,14 @@ builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =
 {
     client.BaseAddress = new Uri("https://www.googleapis.com/books/v1/");
     client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.Configure<MetroBizOptions>(
+    builder.Configuration.GetSection(MetroBizOptions.SectionName));
+builder.Services.AddHttpClient<IMetroBizService, MetroBizService>((serviceProvider, client) =>
+{
+    var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+    client.BaseAddress = new Uri(configuration["MetroBiz:BaseUrl"]!);
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 
 var app = builder.Build();
