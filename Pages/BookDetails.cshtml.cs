@@ -41,6 +41,19 @@ public sealed class BookDetailsModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Query { get; set; }
 
+    /// <summary>Where the reader opened Book Details from: "home" or "list". Used for the Back link.</summary>
+    [BindProperty(SupportsGet = true)]
+    public string? From { get; set; }
+
+    /// <summary>
+    /// The page the Back link returns to: "search" when a search is in progress,
+    /// "list" when opened from My List, otherwise "home".
+    /// </summary>
+    public string BackTarget =>
+        !string.IsNullOrWhiteSpace(Query) ? "search"
+        : string.Equals(From, "list", StringComparison.OrdinalIgnoreCase) ? "list"
+        : "home";
+
     public string? ErrorMessage { get; private set; }
 
     public bool CanRate { get; private set; }
@@ -51,6 +64,25 @@ public sealed class BookDetailsModel : PageModel
 
     [BindProperty]
     public ReviewFormInput ReviewInput { get; set; } = new();
+
+    /// <summary>Set by the "Edit my review" link to show the form for an existing review.</summary>
+    [BindProperty(SupportsGet = true)]
+    public bool Edit { get; set; }
+
+    /// <summary>The signed-in reader's saved review, if they have rated this book.</summary>
+    public BookReview? MyReview { get; private set; }
+
+    /// <summary>True when the reader already has a saved star rating for this book.</summary>
+    public bool HasMyRating => MyReview?.Rating is >= 1 and <= 5;
+
+    /// <summary>Show the review form only for a new review, or when the reader chose to edit.</summary>
+    public bool ShowReviewForm => !HasMyRating || Edit;
+
+    /// <summary>Every reader's rated review for this book, newest first.</summary>
+    public IReadOnlyList<ReviewDisplay> Reviews { get; private set; } = [];
+
+    /// <summary>The signed-in reader's user ID, used to label their own review.</summary>
+    public int? CurrentUserId { get; private set; }
 
     [TempData]
     public string? StatusMessage { get; set; }
@@ -88,7 +120,8 @@ public sealed class BookDetailsModel : PageModel
             return RedirectToPage(new
             {
                 googleBooksId,
-                query = Query
+                query = Query,
+                from = From
             });
         }
 
@@ -107,7 +140,8 @@ public sealed class BookDetailsModel : PageModel
         return RedirectToPage(new
         {
             googleBooksId = googleBooksId.Trim(),
-            query = Query
+            query = Query,
+            from = From
         });
     }
 
@@ -138,6 +172,7 @@ public sealed class BookDetailsModel : PageModel
                 $"{nameof(ReviewInput)}.{nameof(ReviewInput.Rating)}",
                 "Finish this book to rate it.");
 
+            Edit = true;
             await LoadAsync(
                 ReviewInput.BookId,
                 cancellationToken);
@@ -156,6 +191,7 @@ public sealed class BookDetailsModel : PageModel
             ReviewInput,
             nameof(ReviewInput)))
         {
+            Edit = true;
             await LoadAsync(
                 ReviewInput.BookId,
                 cancellationToken);
@@ -191,7 +227,9 @@ public sealed class BookDetailsModel : PageModel
 
         return RedirectToPage(new
         {
-            id = ReviewInput.BookId
+            id = ReviewInput.BookId,
+            query = Query,
+            from = From
         });
     }
 
@@ -227,15 +265,19 @@ public sealed class BookDetailsModel : PageModel
                 cancellationToken);
         }
 
-        if (TryGetCurrentUserId(out int userId))
+        await LoadIsOnListAsync(cancellationToken);
+    }
+
+    private async Task LoadIsOnListAsync(CancellationToken cancellationToken)
+    {
+        if (Book is not null && TryGetCurrentUserId(out int userId))
         {
-            IsOnList = Book is not null
-                && await dbContext.ReadingLists
-                    .AsNoTracking()
-                    .AnyAsync(
-                        entry => entry.UserId == userId
-                            && entry.BookId == Book.BookId,
-                        cancellationToken);
+            IsOnList = await dbContext.ReadingLists
+                .AsNoTracking()
+                .AnyAsync(
+                    entry => entry.UserId == userId
+                        && entry.BookId == Book.BookId,
+                    cancellationToken);
         }
     }
 
@@ -257,6 +299,22 @@ public sealed class BookDetailsModel : PageModel
         await LoadReviewStateAsync(
             bookId,
             cancellationToken);
+
+        await LoadIsOnListAsync(cancellationToken);
+
+        // Saved books only store title, author and cover, so fetch the full
+        // description and details from Google Books. If that fails, the page
+        // still shows the saved book and its reviews.
+        try
+        {
+            GoogleBook = await googleBooksService.GetByIdAsync(
+                Book.GoogleBooksId,
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            GoogleBook = null;
+        }
     }
 
     private async Task LoadReviewStateAsync(
@@ -293,8 +351,15 @@ public sealed class BookDetailsModel : PageModel
 
         ReviewInput.BookId = bookId;
 
+        Reviews = await BookRatings.ForBookAsync(
+            dbContext,
+            bookId,
+            cancellationToken);
+
         if (TryGetCurrentUserId(out int userId))
         {
+            CurrentUserId = userId;
+
             CanRate = await dbContext.ReadingLists
                 .AsNoTracking()
                 .AnyAsync(
@@ -309,6 +374,8 @@ public sealed class BookDetailsModel : PageModel
                     review => review.UserId == userId
                         && review.BookId == bookId,
                     cancellationToken);
+
+            MyReview = myReview;
 
             if (myReview is not null)
             {

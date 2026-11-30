@@ -74,11 +74,48 @@ public sealed class ReadingListModel(
             StatusInput.Status!.Value,
             cancellationToken);
 
-        StatusMessage = updated
-            ? "Reading status updated."
-            : "That book could not be found on your list.";
+        if (!updated)
+        {
+            StatusMessage = "That book could not be found on your list.";
+            return RedirectToPage();
+        }
+
+        StatusMessage = StatusInput.Status == ReadingStatus.Finished
+            ? await BuildFinishedMessageAsync(user.Id, cancellationToken)
+            : "Reading status updated.";
 
         return RedirectToPage();
+    }
+
+    // Marking a book Finished also tells the reader where they stand on this year's goal
+    private async Task<string> BuildFinishedMessageAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        int year = DateTime.Today.Year;
+        (int finished, int? target) = await readingListStore.GetGoalProgressAsync(
+            userId,
+            year,
+            cancellationToken);
+
+        if (target is not > 0)
+        {
+            return "Reading status updated.";
+        }
+
+        if (finished == target)
+        {
+            return $"🎉 Goal reached! That's {finished} of {target} books for {year}.";
+        }
+
+        if (finished > target)
+        {
+            int extra = finished - target.Value;
+            return $"Reading status updated. That's {finished} books this year, {extra} past your goal of {target}.";
+        }
+
+        int remaining = target.Value - finished;
+        return $"Reading status updated. {remaining} more to reach your {year} goal.";
     }
 
     // Remove a book from the signed-in user's list

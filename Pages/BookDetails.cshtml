@@ -17,7 +17,20 @@ else
         <div class="alert alert-success" role="status">@Model.StatusMessage</div>
     }
 
-    <p class="book-details-back"><a asp-page="/Index" asp-route-query="@Model.Query">&larr; Back to Search Results</a></p>
+    <p class="book-details-back">
+        @if (Model.BackTarget == "search")
+        {
+            <a asp-page="/Index" asp-route-query="@Model.Query">&larr; Back to Search Results</a>
+        }
+        else if (Model.BackTarget == "list")
+        {
+            <a asp-page="/ReadingList">&larr; Back to My List</a>
+        }
+        else
+        {
+            <a asp-page="/Index">&larr; Back to Home</a>
+        }
+    </p>
 
     <article class="book-details">
         <div class="book-details-cover">
@@ -27,6 +40,24 @@ else
         <div class="book-details-main">
             <h1>@(Model.GoogleBook?.Title ?? Model.Book!.Title)</h1>
             <p class="book-author">@(Model.GoogleBook?.Author ?? Model.Book.Author)</p>
+
+            @if (Model.Book is not null)
+            {
+                @if (Model.RatingCount == 0)
+                {
+                    <p class="average-rating average-rating-empty">No ratings yet.</p>
+                }
+                else
+                {
+                    <p class="average-rating">
+                        <partial name="_Stars" model="(int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero)" />
+                        <span>
+                            @Model.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                            (@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings"))
+                        </span>
+                    </p>
+                }
+            }
 
             @if (Model.GoogleBook is not null)
             {
@@ -75,6 +106,7 @@ else
                             <input type="hidden" name="author" value="@Model.GoogleBook.Author" />
                             <input type="hidden" name="coverUrl" value="@Model.GoogleBook.CoverUrl" />
                             <input type="hidden" asp-for="Query" />
+                            <input type="hidden" name="From" value="@Model.From" />
                             <button type="submit" class="btn btn-primary">Add to My List</button>
                         </form>
                     }
@@ -84,25 +116,38 @@ else
                     <a class="btn btn-outline-primary book-details-action" asp-area="Identity" asp-page="/Account/Login">Sign in to add to your list</a>
                 }
             }
+            else if (Model.Book is not null)
+            {
+                <section class="book-description-section" aria-labelledby="description-heading">
+                    <h2 id="description-heading">About this book</h2>
+                    <p class="empty-state">We couldn't load the description from Google Books right now. Please try again later.</p>
+                </section>
+            }
 
             @if (Model.Book is not null)
             {
-                @if (Model.RatingCount == 0)
+                @if (User.Identity?.IsAuthenticated == true && !Model.ShowReviewForm)
                 {
-                    <p class="average-rating">No ratings yet.</p>
+                    <section class="review-form my-review" aria-labelledby="review-heading">
+                        <div class="my-review-heading">
+                            <h2 id="review-heading">Your rating</h2>
+                            <a class="btn btn-outline-primary btn-sm" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-edit="true" asp-route-query="@Model.Query" asp-route-from="@Model.From">Edit my review</a>
+                        </div>
+                        <partial name="_Stars" model="Model.MyReview!.Rating!.Value" />
+                        @if (!string.IsNullOrWhiteSpace(Model.MyReview.Summary))
+                        {
+                            <p class="review-summary">@Model.MyReview.Summary</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.MyReview.Review))
+                        {
+                            <p class="review-text">@Model.MyReview.Review</p>
+                        }
+                    </section>
                 }
-                else
-                {
-                    <p class="average-rating">
-                        Average rating: @Model.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
-                        (@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings")).
-                    </p>
-                }
-
-                @if (User.Identity?.IsAuthenticated == true)
+                else if (User.Identity?.IsAuthenticated == true)
                 {
                     <section class="review-form" aria-labelledby="review-heading">
-                        <h2 id="review-heading">My rating and review</h2>
+                        <h2 id="review-heading">@(Model.HasMyRating ? "Edit your rating and review" : "My rating and review")</h2>
 
                         @if (!Model.CanRate)
                         {
@@ -111,6 +156,8 @@ else
 
                         <form method="post" asp-page-handler="SaveReview">
                             <input type="hidden" asp-for="ReviewInput.BookId" />
+                            <input type="hidden" name="Query" value="@Model.Query" />
+                            <input type="hidden" name="From" value="@Model.From" />
 
                         <fieldset class="mb-3" @(Model.CanRate ? null : "disabled")>
                             <legend class="form-label mb-2">Rating</legend>
@@ -160,6 +207,10 @@ else
                                 disabled="@(!Model.CanRate)">
                             Save
                         </button>
+                        @if (Model.HasMyRating)
+                        {
+                            <a class="btn btn-link" asp-page="/BookDetails" asp-route-id="@Model.Book.BookId" asp-route-query="@Model.Query" asp-route-from="@Model.From">Cancel</a>
+                        }
                         </form>
                     </section>
                 }
@@ -170,6 +221,48 @@ else
                         to rate this book after finishing it.
                     </p>
                 }
+
+                <section class="reader-reviews" aria-labelledby="reader-reviews-heading">
+                    <h2 id="reader-reviews-heading">Reader reviews <span class="reader-reviews-count">(@Model.Reviews.Count)</span></h2>
+                    @if (Model.Reviews.Count == 0)
+                    {
+                        <p class="empty-state">No reviews yet. Finish this book and be the first to rate it.</p>
+                    }
+                    else
+                    {
+                        <ul class="reader-review-list">
+                            @foreach (var review in Model.Reviews)
+                            {
+                                <li class="reader-review">
+                                    <div class="reader-review-header">
+                                        <span class="reader-avatar" aria-hidden="true">@(IS7024_GroupProject.Services.BookRatings.DisplayName(review.ReaderName)[..1].ToUpperInvariant())</span>
+                                        <div>
+                                            <p class="reader-name">
+                                                @IS7024_GroupProject.Services.BookRatings.DisplayName(review.ReaderName)
+                                                @if (review.UserId == Model.CurrentUserId)
+                                                {
+                                                    <span class="reader-you">You</span>
+                                                }
+                                            </p>
+                                            <p class="reader-review-meta">
+                                                <partial name="_Stars" model="review.Rating" />
+                                                <span>@review.ReviewedAt.ToLocalTime().ToString("MMM d, yyyy")</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(review.Summary))
+                                    {
+                                        <p class="review-summary">@review.Summary</p>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(review.Review))
+                                    {
+                                        <p class="review-text">@review.Review</p>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
             }
         </div>
     </article>
