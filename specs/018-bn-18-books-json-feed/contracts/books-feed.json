@@ -1,4 +1,5 @@
 {
+  "ordering": "readerCount descending, then title, then bookId",
   "collection": [
     {
       "bookId": 42,
