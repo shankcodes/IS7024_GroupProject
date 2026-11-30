@@ -63,13 +63,13 @@ These tasks implement the BN-18 read-only books JSON feed. There are no setup ta
   - Apply `AllowAnonymous()` and `RequireCors("PublicBooksFeed")` to both feed endpoints and add no write routes.
 	- Make the tests from T005 and T006 pass.
 
-- [ ] **T010 [AC5, AC6] Register the feed in Program.cs**
+- [x] **T010 [AC5, AC6] Register the feed in Program.cs**
   - **File**: `Program.cs`
   - Register `BookFeedQuery` with the appropriate scoped lifetime.
   - Configure the `PublicBooksFeed` CORS policy with any origin, GET, and any headers without credentials.
   - Place CORS middleware correctly in the existing pipeline and call `MapBooksFeed()` without changing unrelated Razor Pages behavior.
 
-- [ ] **T011 [AC1–AC6] Build, test, and manually validate the feature**
+- [x] **T011 [AC1–AC6] Build, test, and manually validate the feature**
   - Run the focused BN-18 API tests, then run:
 	- `dotnet build IS7024_GroupProject.slnx`
 	- `dotnet test`
