@@ -45,7 +45,8 @@
                     <div class="reading-list-card-body">
                         <h3 class="reading-list-book-title">
                             <a asp-page="/BookDetails"
-                               asp-route-id="@entry.BookId">
+                               asp-route-id="@entry.BookId"
+                               asp-route-from="list">
                                 @entry.Book.Title
                             </a>
                         </h3>
@@ -72,34 +73,48 @@
                                    name="StatusInput.ReadingListId"
                                    value="@entry.ReadingListId" />
 
-                            <label for="status-@entry.ReadingListId"
-                                   class="form-label">
-                                Reading status
-                            </label>
+                            <fieldset class="status-picker">
+                                <legend class="form-label">Reading status</legend>
+                                <div class="status-options"
+                                     role="radiogroup"
+                                     aria-label="Reading status for @entry.Book.Title">
+                                    <input type="radio"
+                                           class="status-option-input"
+                                           name="StatusInput.Status"
+                                           id="status-@entry.ReadingListId-want"
+                                           value="WantToRead"
+                                           checked="@(entry.Status == ReadingStatus.WantToRead)" />
+                                    <label class="status-option" for="status-@entry.ReadingListId-want">
+                                        <span aria-hidden="true">🔖</span> Want to Read
+                                    </label>
 
-                            <select name="StatusInput.Status"
-                                    id="status-@entry.ReadingListId"
-                                    class="form-select"
-                                    aria-label="Reading status for @entry.Book.Title">
-                                <option value="WantToRead"
-                                        selected="@(entry.Status == ReadingStatus.WantToRead)">
-                                    Want to Read
-                                </option>
-                                <option value="Reading"
-                                        selected="@(entry.Status == ReadingStatus.Reading)">
-                                    Reading
-                                </option>
-                                <option value="Finished"
-                                        selected="@(entry.Status == ReadingStatus.Finished)">
-                                    Finished
-                                </option>
-                            </select>
+                                    <input type="radio"
+                                           class="status-option-input"
+                                           name="StatusInput.Status"
+                                           id="status-@entry.ReadingListId-reading"
+                                           value="Reading"
+                                           checked="@(entry.Status == ReadingStatus.Reading)" />
+                                    <label class="status-option" for="status-@entry.ReadingListId-reading">
+                                        <span aria-hidden="true">📖</span> Reading
+                                    </label>
+
+                                    <input type="radio"
+                                           class="status-option-input"
+                                           name="StatusInput.Status"
+                                           id="status-@entry.ReadingListId-finished"
+                                           value="Finished"
+                                           checked="@(entry.Status == ReadingStatus.Finished)" />
+                                    <label class="status-option" for="status-@entry.ReadingListId-finished">
+                                        <span aria-hidden="true">✅</span> Finished
+                                    </label>
+                                </div>
+                            </fieldset>
 
                             <span asp-validation-for="StatusInput.Status"
                                   class="text-danger"></span>
 
                             <button type="submit"
-                                    class="btn btn-primary btn-sm mt-2">
+                                    class="btn btn-primary btn-sm mt-2 status-save">
                                 Save status
                             </button>
                         </form>
@@ -108,6 +123,7 @@
                         {
                             <p class="reading-list-finished-date">
                                 Finished @entry.FinishedDate.Value.ToString("d")
+                                · <a asp-page="/BookDetails" asp-route-id="@entry.BookId" asp-route-from="list">Rate &amp; review</a>
                             </p>
                         }
 
@@ -134,5 +150,17 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Picking a status saves it straight away; the Save button stays as a fallback without JavaScript.
+        document.querySelectorAll('.reading-list-status-form').forEach(function (form) {
+            form.classList.add('status-autosave');
+            form.querySelectorAll('.status-option-input').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    form.classList.add('status-saving');
+                    if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+                });
+            });
+        });
+    </script>
 }
     
