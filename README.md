@@ -31,6 +31,7 @@
 **Features**
 
 - **Search** – Find books by title or author.
+- **Book Details** – Open any search result to see its full description, categories, page count, and ISBN, then add it to your list.
 - **Reading List** – Mark books as *Want to Read*, *Reading*, or *Finished*.
 - **Rate & Review** – Give finished books 1–5 stars and a short review.
 - **Reading Goal** – Set how many books you want to read this year and see your progress.
@@ -206,9 +207,9 @@ builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =
 
 | Component | Responsibility |
 |---|---|
-| `IGoogleBooksService` | Defines the asynchronous search contract. |
+| `IGoogleBooksService` | Defines the asynchronous search (`SearchAsync`) and single-book lookup (`GetByIdAsync`) contract. |
 | `GoogleBooksService` | Builds the Google Books request, performs the HTTP call, maps API responses, and converts failures to a result status. |
-| `BookSearchItem` | Represents a book shown in search results: ISBN, title, author, description, cover URL, and Google Books ID. |
+| `BookSearchItem` | Represents a book shown in search results or on Book Details: ISBN, title, author, description, published date, categories, page count, cover URL, and Google Books ID. |
 | `BookSearchResult` | Carries the result status, mapped books, and reader-facing message. |
 | `GoogleBooksOptions` | Reads the optional API key and maximum result count from configuration. |
 | `GoogleBooksResponse` | Defines the JSON response models used to deserialize Google Books volumes. |
@@ -224,6 +225,24 @@ builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =
 5. ISBN-13 is preferred. If it is unavailable, the implementation uses ISBN-10.
 6. The page renders the title, author, ISBN, description, and cover URL. Missing
    cover images use `/images/no-cover.svg`.
+
+### Book Details flow
+
+1. Each search result's cover, title, and *View Details* button link to
+   `/BookDetails?googleBooksId={volumeId}&query={search}`.
+2. `BookDetailsModel` calls `IGoogleBooksService.GetByIdAsync`, which reads
+   `volumes/{volumeId}` from Google Books. Book Details does not require an ISBN.
+3. Google Books returns descriptions as HTML, so `GoogleBooksService` converts them to
+   plain text, keeping paragraph breaks, for both search results and Book Details.
+4. The page shows the cover, author, published date, categories, page count, ISBN, and
+   full description. Signed-in readers can *Add to My List* (duplicates are prevented by
+   `ReadingListStore`). If the book is already saved in BookNest, its average rating and
+   the reader's review form are shown as well.
+5. *Back to Search Results* returns to the same search. If Google Books cannot load the
+   book, the page shows "We could not load that book right now. Please try again later."
+
+Saved books can still be opened by BookNest ID (`/BookDetails?id={bookId}`), for example
+from My List.
 
 ### Result statuses and failures
 
