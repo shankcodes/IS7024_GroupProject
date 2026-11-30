@@ -1,4 +1,5 @@
 using IS7024_GroupProject.Data;
+using IS7024_GroupProject.Api;
 using IS7024_GroupProject.Models;
 using IS7024_GroupProject.Services;
 using IS7024_GroupProject.Services.GoogleBooks;
@@ -27,6 +28,16 @@ builder.Services.AddDefaultIdentity<User>(options =>
     .AddRoles<IdentityRole<int>>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddScoped<ReadingListStore>();
+builder.Services.AddScoped<BookFeedQuery>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PublicBooksFeed", policy =>
+    {
+        policy.AllowAnyOrigin()
+            .WithMethods("GET")
+            .AllowAnyHeader();
+    });
+});
 
 // BN-6: Google Books search. The API key comes from user secrets ("GoogleBooks:ApiKey").
 builder.Services.Configure<GoogleBooksOptions>(
@@ -58,6 +69,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseRouting();
+app.UseCors();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -65,6 +77,7 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
+app.MapBooksFeed();
 
 using (var scope = app.Services.CreateScope())
 {

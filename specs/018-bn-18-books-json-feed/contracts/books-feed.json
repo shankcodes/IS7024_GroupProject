@@ -1,0 +1,25 @@
+{
+  "ordering": "readerCount descending, then title, then bookId",
+  "collection": [
+    {
+      "bookId": 42,
+      "title": "The Martian",
+      "author": "Andy Weir",
+      "googleBooksId": "the-martian",
+      "coverUrl": "https://covers.example/the-martian.jpg",
+      "averageRating": 4.5,
+      "ratingCount": 2,
+      "readerCount": 3
+    }
+  ],
+  "detail": {
+    "bookId": 42,
+    "title": "The Martian",
+    "author": "Andy Weir",
+    "googleBooksId": "the-martian",
+    "coverUrl": "https://covers.example/the-martian.jpg",
+    "averageRating": 4.5,
+    "ratingCount": 2,
+    "readerCount": 3
+  }
+}
