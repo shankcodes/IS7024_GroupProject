@@ -91,6 +91,55 @@ public class GoogleBooksService : IGoogleBooksService
         return books.Count > 0 ? BookSearchResult.Success(books) : BookSearchResult.NoResults();
     }
 
+    public async Task<BookSearchItem?> GetByIdAsync(
+        string? volumeId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(volumeId))
+        {
+            return null;
+        }
+
+        string normalizedVolumeId = volumeId.Trim();
+        string requestUrl = $"volumes/{Uri.EscapeDataString(normalizedVolumeId)}";
+        if (!string.IsNullOrWhiteSpace(_options.ApiKey))
+        {
+            requestUrl += $"?key={Uri.EscapeDataString(_options.ApiKey)}";
+        }
+
+        try
+        {
+            using HttpResponseMessage httpResponse = await _httpClient.GetAsync(requestUrl, cancellationToken);
+
+            if (!httpResponse.IsSuccessStatusCode)
+            {
+                _logger.LogWarning(
+                    "Google Books volume lookup returned {StatusCode} for volume ID '{VolumeId}'.",
+                    (int)httpResponse.StatusCode,
+                    normalizedVolumeId);
+                return null;
+            }
+
+            GoogleBooksVolume? volume = await httpResponse.Content.ReadFromJsonAsync<GoogleBooksVolume>(cancellationToken);
+            return volume is null ? null : MapToDetailItem(volume);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogWarning(ex, "Could not retrieve Google Books volume '{VolumeId}'.", normalizedVolumeId);
+            return null;
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Google Books volume lookup timed out for '{VolumeId}'.", normalizedVolumeId);
+            return null;
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogWarning(ex, "Google Books returned invalid JSON for volume '{VolumeId}'.", normalizedVolumeId);
+            return null;
+        }
+    }
+
     // Example result: volumes?q=Andy%20Weir&printType=books&maxResults=20&key=YOUR_KEY
     private string BuildRequestUrl(string query)
     {
@@ -131,6 +180,32 @@ public class GoogleBooksService : IGoogleBooksService
             Title = info.Title.Trim(),
             Author = info.Authors is { Count: > 0 } ? string.Join(", ", info.Authors) : "Unknown author",
             Description = info.Description,
+            PublishedDate = info.PublishedDate,
+            Categories = info.Categories ?? [],
+            PageCount = info.PageCount,
+            CoverUrl = PickCoverUrl(info.ImageLinks, isbn),
+            GoogleBooksId = volume.Id.Trim()
+        };
+    }
+
+    private static BookSearchItem? MapToDetailItem(GoogleBooksVolume volume)
+    {
+        GoogleBooksVolumeInfo? info = volume.VolumeInfo;
+        if (string.IsNullOrWhiteSpace(volume.Id) || info == null || string.IsNullOrWhiteSpace(info.Title))
+        {
+            return null;
+        }
+
+        string? isbn = PickIsbn(info.IndustryIdentifiers);
+        return new BookSearchItem
+        {
+            Isbn13 = isbn ?? string.Empty,
+            Title = info.Title.Trim(),
+            Author = info.Authors is { Count: > 0 } ? string.Join(", ", info.Authors) : "Unknown author",
+            Description = info.Description,
+            PublishedDate = info.PublishedDate,
+            Categories = info.Categories ?? [],
+            PageCount = info.PageCount,
             CoverUrl = PickCoverUrl(info.ImageLinks, isbn),
             GoogleBooksId = volume.Id.Trim()
         };

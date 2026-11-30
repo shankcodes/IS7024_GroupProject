@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using IS7024_GroupProject.Data;
 using IS7024_GroupProject.Models;
+using IS7024_GroupProject.Services;
+using IS7024_GroupProject.Services.GoogleBooks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +13,31 @@ namespace IS7024_GroupProject.Pages;
 public sealed class BookDetailsModel : PageModel
 {
     private readonly ApplicationDbContext dbContext;
+    private readonly IGoogleBooksService? googleBooksService;
+    private readonly ReadingListStore readingListStore;
 
-    public BookDetailsModel(ApplicationDbContext dbContext)
+    public BookDetailsModel(ApplicationDbContext dbContext, IGoogleBooksService? googleBooksService = null)
     {
         this.dbContext = dbContext;
+        this.googleBooksService = googleBooksService;
+        readingListStore = new ReadingListStore(dbContext);
     }
 
     public Book? Book { get; private set; }
+
+    public BookSearchItem? GoogleBook { get; private set; }
+
+    public bool IsGoogleBook => GoogleBook is not null;
+
+    public bool IsOnList { get; private set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? GoogleBooksId { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? Query { get; set; }
+
+    public string? ErrorMessage { get; private set; }
 
     public bool CanRate { get; private set; }
 
@@ -32,11 +52,48 @@ public sealed class BookDetailsModel : PageModel
     public string? StatusMessage { get; set; }
 
     public async Task<IActionResult> OnGetAsync(
-        int id,
-        CancellationToken cancellationToken)
+        int id = 0,
+        CancellationToken cancellationToken = default)
     {
+        if (!string.IsNullOrWhiteSpace(GoogleBooksId))
+        {
+            await LoadGoogleBookAsync(cancellationToken);
+            return Page();
+        }
+
         await LoadAsync(id, cancellationToken);
         return Book is null ? NotFound() : Page();
+    }
+
+    public async Task<IActionResult> OnPostAddToListAsync(
+        string googleBooksId,
+        string title,
+        string author,
+        string? coverUrl,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out int userId))
+        {
+            return Challenge();
+        }
+
+        if (string.IsNullOrWhiteSpace(googleBooksId)
+            || string.IsNullOrWhiteSpace(title)
+            || string.IsNullOrWhiteSpace(author))
+        {
+            return RedirectToPage(new { googleBooksId, query = Query });
+        }
+
+        bool added = await readingListStore.AddBookAsync(
+            userId,
+            title.Trim(),
+            author.Trim(),
+            googleBooksId.Trim(),
+            coverUrl,
+            cancellationToken);
+
+        StatusMessage = added ? "Book added to your list." : "This book is already on your list.";
+        return RedirectToPage(new { googleBooksId = googleBooksId.Trim(), query = Query });
     }
 
     public async Task<IActionResult> OnPostSaveReviewAsync(
@@ -108,6 +165,37 @@ public sealed class BookDetailsModel : PageModel
         return RedirectToPage(new { id = ReviewInput.BookId });
     }
 
+    private async Task LoadGoogleBookAsync(CancellationToken cancellationToken)
+    {
+        string volumeId = GoogleBooksId!.Trim();
+        GoogleBook = googleBooksService is null
+            ? null
+            : await googleBooksService.GetByIdAsync(volumeId, cancellationToken);
+
+        if (GoogleBook is null)
+        {
+            ErrorMessage = "We could not load that book right now. Please try again later.";
+            return;
+        }
+
+        Book = await dbContext.Books
+            .AsNoTracking()
+            .SingleOrDefaultAsync(book => book.GoogleBooksId == GoogleBook.GoogleBooksId, cancellationToken);
+
+        if (Book is not null)
+        {
+            await LoadReviewStateAsync(Book.BookId, cancellationToken);
+        }
+
+        if (TryGetCurrentUserId(out int userId))
+        {
+            IsOnList = Book is not null
+                && await dbContext.ReadingLists
+                    .AsNoTracking()
+                    .AnyAsync(entry => entry.UserId == userId && entry.BookId == Book.BookId, cancellationToken);
+        }
+    }
+
     private async Task LoadAsync(int bookId, CancellationToken cancellationToken)
     {
         Book = await dbContext.Books
@@ -121,6 +209,11 @@ public sealed class BookDetailsModel : PageModel
             return;
         }
 
+        await LoadReviewStateAsync(bookId, cancellationToken);
+    }
+
+    private async Task LoadReviewStateAsync(int bookId, CancellationToken cancellationToken)
+    {
         var ratingAggregate = await dbContext.BookReviews
             .AsNoTracking()
             .Where(review => review.BookId == bookId && review.Rating.HasValue)

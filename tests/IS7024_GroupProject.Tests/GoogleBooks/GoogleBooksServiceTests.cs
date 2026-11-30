@@ -123,6 +123,35 @@ public class GoogleBooksServiceTests
         Assert.Equal(GoogleBooksService.PlaceholderCoverUrl, coverUrl);
     }
 
+    [Fact]
+    public async Task GetByIdAsync_UsesSingleVolumeEndpointAndMapsDetailMetadata()
+    {
+        const string json = "{\"id\":\"martian-volume\",\"volumeInfo\":{\"title\":\"The Martian\",\"authors\":[\"Andy Weir\"],\"description\":\"A complete description.\",\"publishedDate\":\"2014-02-11\",\"categories\":[\"Fiction\",\"Science fiction\"],\"pageCount\":384,\"industryIdentifiers\":[{\"type\":\"ISBN_13\",\"identifier\":\"9780804139021\"}]}}";
+        var handler = new FakeHttpMessageHandler(json);
+        var service = CreateService(handler, "test-key");
+
+        BookSearchItem? result = await service.GetByIdAsync("martian-volume");
+
+        Assert.NotNull(result);
+        Assert.Equal("martian-volume", result.GoogleBooksId);
+        Assert.Equal("2014-02-11", result.PublishedDate);
+        Assert.Equal(["Fiction", "Science fiction"], result.Categories);
+        Assert.Equal(384, result.PageCount);
+        Assert.Contains("volumes/martian-volume", handler.Requests[0].RequestUri!.AbsoluteUri);
+        Assert.Contains("key=test-key", handler.Requests[0].RequestUri.AbsoluteUri);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_WhenVolumeIsUnavailable_ReturnsNull()
+    {
+        var handler = new FakeHttpMessageHandler("{}", System.Net.HttpStatusCode.NotFound);
+        var service = CreateService(handler);
+
+        BookSearchItem? result = await service.GetByIdAsync("missing-volume");
+
+        Assert.Null(result);
+    }
+
     // ---------- related rules ----------
 
     // Empty or whitespace search -> message and NO API call.

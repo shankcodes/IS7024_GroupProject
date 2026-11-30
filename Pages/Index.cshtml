@@ -37,15 +37,18 @@ else if (Model.SearchResult is { IsSuccess: true } searchResult)
             @foreach (var book in searchResult.Books)
             {
                 <article class="book-card search-book-card">
-                    <div class="book-cover-wrap">@IndexModel.CreateCoverImage(book.CoverUrl, book.Title, "book-cover")</div>
+                    <a class="book-cover-link" asp-page="/BookDetails" asp-route-googleBooksId="@book.GoogleBooksId" asp-route-query="@Model.Query" aria-label="View details for @book.Title">
+                        <span class="book-cover-wrap">@IndexModel.CreateCoverImage(book.CoverUrl, book.Title, "book-cover")</span>
+                    </a>
                     <div class="book-card-body">
-                        <h3>@book.Title</h3>
+                        <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-googleBooksId="@book.GoogleBooksId" asp-route-query="@Model.Query">@book.Title</a></h3>
                         <p class="book-author">@book.Author</p>
                         @if (!string.IsNullOrWhiteSpace(book.Description))
                         {
                             <p class="book-description">@book.Description</p>
                         }
                         <p class="book-meta">ISBN: @book.Isbn13</p>
+                        <a class="btn btn-outline-primary w-100" asp-page="/BookDetails" asp-route-googleBooksId="@book.GoogleBooksId" asp-route-query="@Model.Query">View Details</a>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <form method="post" asp-page-handler="AddToList" class="mt-auto">
