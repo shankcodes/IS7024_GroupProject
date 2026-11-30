@@ -52,6 +52,37 @@ public sealed class IndexModel(ApplicationDbContext dbContext, IGoogleBooksServi
 
     public IReadOnlyList<IGrouping<int, ReadingList>> RecentlyFinishedByMonth { get; private set; } = [];
 
+    /// <summary>True when the reader has finished at least as many books as their goal this year.</summary>
+    public bool GoalReached => CurrentGoal is { TargetBooks: > 0 } goal && FinishedBookCount >= goal.TargetBooks;
+
+    /// <summary>Books finished beyond the goal (0 when the goal is not yet reached).</summary>
+    public int BooksBeyondGoal => GoalReached ? FinishedBookCount - CurrentGoal!.TargetBooks : 0;
+
+    /// <summary>Books still to read to reach the goal (0 once reached).</summary>
+    public int BooksToGoal => CurrentGoal is { TargetBooks: > 0 } goal
+        ? Math.Max(0, goal.TargetBooks - FinishedBookCount)
+        : 0;
+
+    /// <summary>Reader ratings for search results, keyed by Google Books ID.</summary>
+    public IReadOnlyDictionary<string, BookRatingSummary> SearchRatings { get; private set; } =
+        new Dictionary<string, BookRatingSummary>();
+
+    /// <summary>Reader ratings for dashboard books, keyed by BookId.</summary>
+    public IReadOnlyDictionary<int, BookRatingSummary> DashboardRatings { get; private set; } =
+        new Dictionary<int, BookRatingSummary>();
+
+    /// <summary>The signed-in reader's own star rating per BookId.</summary>
+    public IReadOnlyDictionary<int, int> MyRatings { get; private set; } = new Dictionary<int, int>();
+
+    /// <summary>Latest rated reviews from all readers, shown on Home.</summary>
+    public IReadOnlyList<ReviewDisplay> RecentReviews { get; private set; } = [];
+
+    public BookRatingSummary GetSearchRating(string googleBooksId) =>
+        SearchRatings.TryGetValue(googleBooksId, out BookRatingSummary? summary) ? summary : BookRatingSummary.None;
+
+    public BookRatingSummary GetDashboardRating(int bookId) =>
+        DashboardRatings.TryGetValue(bookId, out BookRatingSummary? summary) ? summary : BookRatingSummary.None;
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
         await LoadDashboardAsync(cancellationToken);
@@ -65,6 +96,14 @@ public sealed class IndexModel(ApplicationDbContext dbContext, IGoogleBooksServi
         SearchResult = string.IsNullOrWhiteSpace(Query)
             ? BookSearchResult.EmptyQuery()
             : await googleBooksService.SearchAsync(Query, cancellationToken);
+
+        if (SearchResult is { IsSuccess: true })
+        {
+            SearchRatings = await BookRatings.ForGoogleBooksIdsAsync(
+                dbContext,
+                SearchResult.Books.Select(book => book.GoogleBooksId),
+                cancellationToken);
+        }
     }
 
     public async Task<IActionResult> OnPostSaveGoalAsync(CancellationToken cancellationToken)
@@ -134,6 +173,8 @@ public sealed class IndexModel(ApplicationDbContext dbContext, IGoogleBooksServi
     {
         CurrentYear = DateTime.Today.Year;
 
+        RecentReviews = await BookRatings.RecentAsync(dbContext, 4, cancellationToken);
+
         if (!TryGetCurrentUserId(out int userId))
         {
             return;
@@ -193,6 +234,23 @@ public sealed class IndexModel(ApplicationDbContext dbContext, IGoogleBooksServi
             .SingleOrDefaultAsync(
                 goal => goal.UserId == userId && goal.Year == CurrentYear,
                 cancellationToken);
+
+        int[] dashboardBookIds = CurrentlyReading
+            .Concat(ReadNext)
+            .Concat(RecentlyFinished)
+            .Select(entry => entry.BookId)
+            .Distinct()
+            .ToArray();
+
+        DashboardRatings = await BookRatings.ForBookIdsAsync(dbContext, dashboardBookIds, cancellationToken);
+
+        MyRatings = await dbContext.BookReviews
+            .AsNoTracking()
+            .Where(review => review.UserId == userId
+                && dashboardBookIds.Contains(review.BookId)
+                && review.Rating >= 1
+                && review.Rating <= 5)
+            .ToDictionaryAsync(review => review.BookId, review => review.Rating!.Value, cancellationToken);
 
         GoalProgressPercentage = CurrentGoal is { TargetBooks: > 0 }
             ? Math.Min(

@@ -43,6 +43,7 @@ else if (Model.SearchResult is { IsSuccess: true } searchResult)
                     <div class="book-card-body">
                         <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-googleBooksId="@book.GoogleBooksId" asp-route-query="@Model.Query">@book.Title</a></h3>
                         <p class="book-author">@book.Author</p>
+                        <partial name="_RatingBadge" model="Model.GetSearchRating(book.GoogleBooksId)" />
                         @if (!string.IsNullOrWhiteSpace(book.Description))
                         {
                             <p class="book-description">@book.Description</p>
@@ -86,13 +87,37 @@ else
         <div class="goal-summary">
             <p class="eyebrow">Your reading year</p>
             <h2 id="goal-heading">Reading goal <span>@Model.CurrentYear</span></h2>
-            @if (Model.CurrentGoal is not null)
+            @if (Model.CurrentGoal is not null && Model.GoalReached)
+            {
+                <p class="goal-count">@Model.FinishedBookCount @(Model.FinishedBookCount == 1 ? "book" : "books") read · goal of @Model.CurrentGoal.TargetBooks reached</p>
+                <div class="progress goal-progress goal-progress-complete" role="progressbar" aria-label="Reading goal progress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width: 100%"></div>
+                </div>
+                <div class="goal-celebration" role="status" data-goal-key="booknest-goal-@Model.CurrentYear-@Model.CurrentGoal.TargetBooks">
+                    <span class="goal-celebration-icon" aria-hidden="true">🎉</span>
+                    <div class="goal-celebration-copy">
+                        <p class="goal-celebration-title">You reached your @Model.CurrentYear goal!</p>
+                        <p class="goal-celebration-text">
+                            @if (Model.BooksBeyondGoal > 0)
+                            {
+                                @:That's @Model.BooksBeyondGoal @(Model.BooksBeyondGoal == 1 ? "book" : "books") more than you planned. Ready to stretch it?
+                            }
+                            else
+                            {
+                                @:Right on target. Want to aim a little higher?
+                            }
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-primary js-raise-goal" data-suggested="@(Model.FinishedBookCount + 2)">Raise my goal</button>
+                </div>
+            }
+            else if (Model.CurrentGoal is not null)
             {
                 <p class="goal-count">@Model.FinishedBookCount of @Model.CurrentGoal.TargetBooks books read</p>
                 <div class="progress goal-progress" role="progressbar" aria-label="Reading goal progress" aria-valuenow="@Model.GoalProgressPercentage" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar" style="width: @Model.GoalProgressPercentage%"></div>
                 </div>
-                <p class="goal-percent">@Model.GoalProgressPercentage% of your goal</p>
+                <p class="goal-percent">@Model.GoalProgressPercentage% of your goal · @Model.BooksToGoal more to go</p>
             }
             else
             {
@@ -121,7 +146,11 @@ else
                     {
                         <article class="compact-book-card">
                             <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
-                            <div><h3>@entry.Book.Title</h3><p>@entry.Book.Author</p></div>
+                            <div>
+                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h3>
+                                <p>@entry.Book.Author</p>
+                                <partial name="_RatingBadge" model="Model.GetDashboardRating(entry.BookId)" />
+                            </div>
                         </article>
                     }
                 </div>
@@ -141,7 +170,11 @@ else
                     {
                         <article class="compact-book-card">
                             <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
-                            <div><h3>@entry.Book.Title</h3><p>@entry.Book.Author</p></div>
+                            <div>
+                                <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h3>
+                                <p>@entry.Book.Author</p>
+                                <partial name="_RatingBadge" model="Model.GetDashboardRating(entry.BookId)" />
+                            </div>
                         </article>
                     }
                 </div>
@@ -166,7 +199,18 @@ else
                         {
                             <article class="compact-book-card finished-book-card">
                                 <div class="compact-cover">@IndexModel.CreateCoverImage(entry.Book.CoverUrl, entry.Book.Title, "book-cover")</div>
-                                <div><h4>@entry.Book.Title</h4><p>@entry.Book.Author</p></div>
+                                <div>
+                                    <h4><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">@entry.Book.Title</a></h4>
+                                    <p>@entry.Book.Author</p>
+                                    @if (Model.MyRatings.TryGetValue(entry.BookId, out int myRating))
+                                    {
+                                        <p class="rating-badge"><span class="rating-badge-text">You rated</span> <partial name="_Stars" model="myRating" /></p>
+                                    }
+                                    else
+                                    {
+                                        <a class="rate-it-link" asp-page="/BookDetails" asp-route-id="@entry.BookId">Rate it ☆</a>
+                                    }
+                                </div>
                             </article>
                         }
                     </div>
@@ -174,4 +218,70 @@ else
             }
         }
     </section>
+}
+
+@if (Model.RecentReviews.Count > 0)
+{
+    <section class="dashboard-section mt-4" aria-labelledby="community-reviews-heading">
+        <div class="section-heading"><div><p class="eyebrow">From the BookNest community</p><h2 id="community-reviews-heading">What readers are saying</h2></div></div>
+        <div class="community-review-grid">
+            @foreach (var review in Model.RecentReviews)
+            {
+                <article class="community-review-card">
+                    <a class="compact-cover" asp-page="/BookDetails" asp-route-id="@review.BookId" aria-label="View details for @review.BookTitle">@IndexModel.CreateCoverImage(review.CoverUrl, review.BookTitle, "book-cover")</a>
+                    <div class="community-review-body">
+                        <h3><a class="book-title-link" asp-page="/BookDetails" asp-route-id="@review.BookId">@review.BookTitle</a></h3>
+                        <partial name="_Stars" model="review.Rating" />
+                        @if (!string.IsNullOrWhiteSpace(review.Summary))
+                        {
+                            <p class="community-review-summary">“@review.Summary”</p>
+                        }
+                        <p class="community-review-by">— @IS7024_GroupProject.Services.BookRatings.DisplayName(review.ReaderName)</p>
+                    </div>
+                </article>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var card = document.querySelector('.goal-celebration');
+            if (!card) { return; }
+
+            // "Raise my goal" fills in a suggested target and focuses the goal box.
+            var raise = card.querySelector('.js-raise-goal');
+            var input = document.getElementById('GoalTarget');
+            if (raise && input) {
+                raise.addEventListener('click', function () {
+                    input.value = raise.getAttribute('data-suggested');
+                    input.focus();
+                    input.select();
+                });
+            }
+
+            // A small confetti burst, once per browser session for this goal.
+            var key = card.getAttribute('data-goal-key');
+            var seen = false;
+            try { seen = sessionStorage.getItem(key) === '1'; sessionStorage.setItem(key, '1'); } catch (e) { }
+            if (seen || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+
+            var host = card.closest('.goal-card') || card;
+            var colors = ['#45634b', '#d39a1e', '#9cc29c', '#b85c38', '#718b73'];
+            for (var i = 0; i < 36; i++) {
+                var piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                piece.style.left = (Math.random() * 100) + '%';
+                piece.style.background = colors[i % colors.length];
+                piece.style.animationDelay = (Math.random() * 0.6) + 's';
+                piece.style.transform = 'rotate(' + Math.floor(Math.random() * 360) + 'deg)';
+                host.appendChild(piece);
+            }
+            card.classList.add('goal-celebration-pop');
+            setTimeout(function () {
+                host.querySelectorAll('.confetti-piece').forEach(function (p) { p.remove(); });
+            }, 3200);
+        })();
+    </script>
 }
