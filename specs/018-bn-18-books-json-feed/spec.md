@@ -75,14 +75,19 @@ As another IS7024 team, I want browser clients hosted on another site to call th
 - **FR-006**: The collection response MUST be ordered by `readerCount` from highest to lowest, then by `title` in ascending order.
 - **FR-007**: The detail response MUST return the requested book when its BookNest ID exists.
 - **FR-008**: The detail endpoint MUST return HTTP 404 when no book has the requested ID.
+- **FR-008a**: `GET /api/books/{id}` MUST return an existing book even when it is not present on any reader’s list.
 - **FR-009**: Each book representation MUST contain exactly these public fields: `bookId`, `title`, `author`, `googleBooksId`, `coverUrl`, `averageRating`, `ratingCount`, and `readerCount`.
+- **FR-009a**: Books with a null or empty `title` or `author` MUST be omitted from endpoint responses; for `GET /api/books/{id}`, the omitted record MUST be treated as not found and return HTTP 404.
 - **FR-010**: `coverUrl` MUST be nullable.
 - **FR-011**: `averageRating` MUST be nullable when the book has no ratings and MUST be rounded to one decimal place when ratings exist.
-- **FR-012**: `ratingCount` MUST equal the number of ratings associated with the book.
+- **FR-012**: `ratingCount` MUST equal the number of ratings associated with the book, including ratings whose numeric value is null.
 - **FR-013**: `readerCount` MUST equal the number of distinct readers whose lists contain the book.
+- **FR-013a**: A rating whose numeric value is null MUST contribute 0 to the average-rating calculation.
+- **FR-013b**: A rating whose numeric value is null MUST still count toward `ratingCount`.
+- **FR-013c**: For an existing book returned by `GET /api/books/{id}` that is on no reader’s list, `readerCount` MUST be 0 while available rating records still contribute to `ratingCount` and `averageRating`.
 - **FR-014**: The endpoints MUST NOT return user IDs, email addresses, user names, or review text.
 - **FR-015**: Both endpoints MUST be accessible without authentication and MUST NOT redirect anonymous callers to login.
-- **FR-016**: The API MUST allow browser requests from another web origin through CORS for `GET /api/books` and the related feed endpoints.
+- **FR-016**: The API MUST allow browser requests from any web origin through CORS for `GET /api/books` and the related feed endpoints, without allowing credentials.
 - **FR-017**: The API MUST support only read operations for this feature and MUST NOT add POST, PUT, PATCH, DELETE, or other write endpoints for partner consumption.
 - **FR-018**: The feature MUST read the existing `Books`, `ReadingLists`, and `BookReviews` data and MUST NOT add database tables, migrations, or persistent data changes.
 - **FR-019**: The feature MUST NOT add caching for the feed or book detail response.
@@ -113,9 +118,12 @@ As another IS7024 team, I want browser clients hosted on another site to call th
 
 - BookNest IDs are the existing `Book` entity IDs and are exposed as `bookId`.
 - A reader is counted once per book even if the underlying data contains multiple list records for that reader.
-- Ratings are the existing numeric book ratings in `BookReviews`; review text and reviewer identity are excluded from all API contracts.
+- Ratings are the existing `BookReviews` records; every rating record counts toward `ratingCount`, including records with a null `Rating`, and a null `Rating` contributes 0 to `averageRating`. Review text and reviewer identity are excluded from all API contracts.
+- An existing book may be returned by `GET /api/books/{id}` even if no reader currently has it on a reading list.
+- An unlisted detail book reports `readerCount` 0 while retaining available rating aggregates.
+- Books with a null or empty `Title` or `Author` are omitted from the collection and treated as not found by the detail endpoint.
 - JSON serialization is configured to emit camelCase property names for the endpoints.
-- CORS policy requirements will be finalized during planning without exposing secrets or adding a new package.
+- CORS allows any origin without credentials and does not expose secrets or require a new package.
 - The endpoints are intended for public read access and do not require authentication or authorization.
 
 ## Out of Scope
