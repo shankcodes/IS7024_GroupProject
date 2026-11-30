@@ -223,8 +223,6 @@ body {
 .goal-progress { max-width: 500px; height: .7rem; background: rgba(69, 99, 75, .16); }
 .goal-progress .progress-bar { background: var(--booknest-sage-dark); }
 .goal-percent, .goal-empty { margin: .45rem 0 0; color: var(--booknest-muted); }
-.goal-form { padding: 1rem; border: 1px solid rgba(69, 99, 75, .15); border-radius: .9rem; background: rgba(255, 253, 248, .78); }
-.goal-form .form-label { font-weight: 600; }
 .goal-input-row .form-control { min-width: 0; }
 
 .book-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; }
@@ -364,17 +362,26 @@ body {
 .book-details-back { margin-bottom: 1rem; }
 .book-details-back a { color: var(--booknest-sage-dark); font-weight: 600; }
 
+/* The cover sizes itself to the book's real shape and stays in view while the page scrolls. */
 .book-details-cover {
+  position: sticky;
+  top: 1.5rem;
+  align-self: start;
   display: flex;
-  align-items: flex-start;
   justify-content: center;
-  overflow: hidden;
-  min-height: 280px;
-  border-radius: .75rem;
-  background: #edf0e7;
 }
 
-.book-details-cover-image { display: block; width: 100%; max-width: 260px; height: auto; aspect-ratio: 2 / 3; object-fit: contain; }
+.book-details-cover-image {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: .6rem;
+  background: #edf0e7;
+  box-shadow: 0 .8rem 1.8rem rgba(38, 53, 42, .18);
+}
 .book-details-main { min-width: 0; }
 .book-metadata { display: grid; gap: .65rem; margin: 1.25rem 0; }
 .book-metadata div { display: grid; grid-template-columns: minmax(100px, 25%) minmax(0, 1fr); gap: .75rem; padding-bottom: .65rem; border-bottom: 1px solid var(--booknest-line); }
@@ -625,7 +632,9 @@ fieldset:disabled .star-rating-label {
   }
 
   .book-details-cover {
-    width: min(260px, 100%);
+    position: static;
+    width: min(220px, 70%);
+    margin: 0 auto;
   }
 }
 
@@ -666,3 +675,135 @@ fieldset:disabled .star-rating-label {
         height: 45px;
     }
 }
+
+/* ---------- Star ratings shown across the site ---------- */
+.star-display { display: inline-flex; gap: .05rem; line-height: 1; letter-spacing: 0; }
+.star-display .star-on { color: #d39a1e; }
+.star-display .star-off { color: #cfd5cb; }
+.rating-badge { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin: .35rem 0 0; font-size: .88rem; }
+.rating-badge .star-display { font-size: 1rem; }
+.rating-badge-text { color: var(--booknest-muted); font-weight: 600; }
+.rating-badge-empty { color: var(--booknest-muted); font-size: .82rem; font-style: italic; }
+.rate-it-link { display: inline-block; margin-top: .3rem; color: var(--booknest-sage-dark); font-size: .85rem; font-weight: 600; }
+
+.average-rating { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 0; }
+.average-rating .star-display { font-size: 1.35rem; }
+.average-rating-empty { color: var(--booknest-muted); font-weight: 600; font-size: 1rem; }
+
+/* ---------- Reading goal reached ---------- */
+.goal-card { position: relative; overflow: hidden; }
+.goal-progress-complete .progress-bar { background: linear-gradient(90deg, var(--booknest-sage-dark), #d39a1e); }
+.goal-celebration {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  max-width: 560px;
+  margin-top: .9rem;
+  padding: .8rem 1rem;
+  border: 1px solid rgba(211, 154, 30, .45);
+  border-radius: .85rem;
+  background: #fff7e3;
+}
+.goal-celebration-icon { font-size: 1.8rem; line-height: 1; }
+.goal-celebration-copy { flex: 1 1 auto; min-width: 0; }
+.goal-celebration-title { margin: 0; font: 700 1.05rem/1.3 Georgia, 'Times New Roman', serif; color: var(--booknest-ink); }
+.goal-celebration-text { margin: .15rem 0 0; color: var(--booknest-muted); font-size: .92rem; }
+.goal-celebration .btn { flex: 0 0 auto; }
+.goal-celebration-pop { animation: goal-pop .6s ease-out; }
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: .9;
+  pointer-events: none;
+  animation: confetti-fall 2.4s ease-in forwards;
+}
+@keyframes confetti-fall {
+  to { top: 105%; opacity: 0; transform: translateX(30px) rotate(540deg); }
+}
+@keyframes goal-pop {
+  0% { transform: scale(.96); opacity: 0; }
+  60% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@media (max-width: 575.98px) {
+  .goal-celebration { flex-wrap: wrap; }
+}
+
+/* ---------- Community reviews on Home ---------- */
+.community-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
+.community-review-card { display: flex; gap: .85rem; padding: .8rem; border: 1px solid var(--booknest-line); border-radius: .8rem; background: #fff; }
+.community-review-card .compact-cover { display: block; }
+.community-review-body { min-width: 0; }
+.community-review-body h3 { margin: 0 0 .25rem; font: 700 1rem/1.3 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+.community-review-summary { margin: .35rem 0 0; font-style: italic; overflow-wrap: anywhere; }
+.community-review-by { margin: .25rem 0 0; color: var(--booknest-muted); font-size: .85rem; }
+
+/* ---------- Reader reviews on Book Details ---------- */
+.my-review-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.my-review-heading h2 { margin: 0; }
+.my-review { background: #f6f8f2; }
+.my-review .star-display, .reader-review .star-display { font-size: 1.25rem; }
+.review-summary { margin: .6rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.review-text { margin: .3rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.reader-reviews { max-width: 650px; margin-top: 2rem; }
+.reader-reviews h2 { margin-bottom: 1rem; font: 700 1.35rem/1.2 Georgia, 'Times New Roman', serif; }
+.reader-reviews-count { color: var(--booknest-muted); font-size: 1rem; }
+.reader-review-list { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
+.reader-review { padding: 1rem; border: 1px solid var(--booknest-line); border-radius: .75rem; background: #fff; }
+.reader-review-header { display: flex; align-items: center; gap: .75rem; }
+.reader-avatar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--booknest-sage-dark); color: #fff; font-weight: 700; }
+.reader-name { margin: 0; font-weight: 700; }
+.reader-you { margin-left: .35rem; padding: .1rem .45rem; border-radius: 999px; background: #e8eee1; color: var(--booknest-sage-dark); font-size: .75rem; }
+.reader-review-meta { display: flex; align-items: center; gap: .6rem; margin: .15rem 0 0; color: var(--booknest-muted); font-size: .85rem; }
+
+/* ---------- Status picker on My List ---------- */
+.status-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
+.status-picker legend { float: none; width: auto; margin-bottom: .4rem; font-size: 1rem; font-weight: 600; }
+.status-options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.status-option-input { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+.status-option {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .4rem .75rem;
+  border: 1px solid #cfd8cc;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--booknest-ink);
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.status-option:hover { border-color: var(--booknest-sage); transform: translateY(-1px); }
+.status-option-input:checked + .status-option { border-color: var(--booknest-sage-dark); background: var(--booknest-sage-dark); color: #fff; }
+.status-option-input:focus-visible + .status-option { outline: 3px solid var(--booknest-sage); outline-offset: 2px; }
+.status-autosave .status-save { display: none; }
+.status-saving .status-options { opacity: .6; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .status-option, .goal-celebration-pop { transition: none; animation: none; }
+  .confetti-piece { display: none; }
+}
+
+/* ---------- Reading goal target picker ---------- */
+.goal-form { display: grid; gap: .8rem; padding: 1.25rem; border: 1px solid rgba(69, 99, 75, .15); border-radius: 1rem; background: var(--booknest-paper); box-shadow: 0 .5rem 1.4rem rgba(38, 53, 42, .07); }
+.goal-form-title { margin: 0; color: var(--booknest-ink); font: 700 1.1rem/1.3 Georgia, 'Times New Roman', serif; }
+.goal-form-current { margin: -.5rem 0 0; color: var(--booknest-muted); font-size: .85rem; }
+.goal-stepper { display: flex; align-items: center; gap: .5rem; }
+.goal-step { flex: 0 0 2.75rem; height: 2.75rem; border: 1px solid #cfd8cc; border-radius: 50%; background: #fff; color: var(--booknest-sage-dark); font-size: 1.35rem; font-weight: 700; line-height: 1; transition: background-color .15s ease, transform .15s ease; }
+.goal-step:hover { background: #e8eee1; transform: translateY(-1px); }
+.goal-step:focus-visible { outline: 3px solid var(--booknest-sage); outline-offset: 2px; }
+.goal-stepper-field { display: flex; align-items: baseline; justify-content: center; gap: .35rem; flex: 1 1 auto; min-width: 0; padding: .3rem .75rem; border: 1px solid #cfd8cc; border-radius: .75rem; background: #fff; }
+.goal-stepper-field:focus-within { border-color: var(--booknest-sage); box-shadow: 0 0 0 .2rem rgba(113, 139, 115, .2); }
+.goal-stepper-input { width: 3.5ch; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--booknest-ink); font: 700 1.9rem/1.2 Georgia, 'Times New Roman', serif; text-align: center; -moz-appearance: textfield; }
+.goal-stepper-input:focus { outline: none; }
+.goal-stepper-input::-webkit-outer-spin-button, .goal-stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.goal-stepper-unit { color: var(--booknest-muted); font-weight: 600; }
+.goal-presets { display: flex; flex-wrap: wrap; gap: .4rem; }
+.goal-preset { padding: .3rem .7rem; border: 1px solid #cfd8cc; border-radius: 999px; background: #fff; color: var(--booknest-ink); font-size: .85rem; font-weight: 600; }
+.goal-preset:hover, .goal-preset.is-active { border-color: var(--booknest-sage-dark); background: var(--booknest-sage-dark); color: #fff; }
+.goal-form-hint { margin: 0; color: var(--booknest-muted); font-size: .85rem; }
+.goal-form .btn { width: 100%; }
