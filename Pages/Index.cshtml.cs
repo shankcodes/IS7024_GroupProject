@@ -20,6 +20,7 @@ public sealed class IndexModel(ApplicationDbContext dbContext, IGoogleBooksServi
     private readonly ReadingListStore readingListStore = new(dbContext);
 
     [BindProperty(SupportsGet = true)]
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
     public string? Query { get; set; }
 
     [BindProperty]

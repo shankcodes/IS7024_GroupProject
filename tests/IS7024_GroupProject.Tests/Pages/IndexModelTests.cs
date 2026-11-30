@@ -70,6 +70,36 @@ public sealed class IndexModelTests
         Assert.Null(service.LastQuery);
     }
 
+    [Fact]
+    public async Task OnGetAsync_WithEmptyStringQuery_ShowsMessageWithoutCallingService()
+    {
+        await using SqliteConnection connection = await CreateConnectionAsync();
+        await using var dbContext = CreateContext(connection);
+        var service = new FakeGoogleBooksService();
+        var model = CreateModel(dbContext, service);
+        model.Query = "";
+
+        await model.OnGetAsync(CancellationToken.None);
+
+        Assert.True(model.HasSearched);
+        Assert.Equal(BookSearchStatus.EmptyQuery, model.SearchResult!.Status);
+        Assert.Equal(BookSearchResult.EmptyQueryMessage, model.SearchResult.Message);
+        Assert.Null(service.LastQuery);
+    }
+
+    [Fact]
+    public async Task OnGetAsync_WithoutQueryString_ShowsNoSearchMessage()
+    {
+        await using SqliteConnection connection = await CreateConnectionAsync();
+        await using var dbContext = CreateContext(connection);
+        var model = CreateModel(dbContext, new FakeGoogleBooksService());
+
+        await model.OnGetAsync(CancellationToken.None);
+
+        Assert.False(model.HasSearched);
+        Assert.Null(model.SearchResult);
+    }
+
     [Theory]
     [InlineData(BookSearchStatus.NoResults, BookSearchResult.NoResultsMessage)]
     [InlineData(BookSearchStatus.ServiceUnavailable, BookSearchResult.ServiceUnavailableMessage)]
