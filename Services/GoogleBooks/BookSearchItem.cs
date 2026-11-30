@@ -15,6 +15,12 @@ public class BookSearchItem
 
     public string? Description { get; set; }
 
+    public string? PublishedDate { get; set; }
+
+    public IReadOnlyList<string> Categories { get; set; } = [];
+
+    public int? PageCount { get; set; }
+
     public string? CoverUrl { get; set; }
 
     // Matches Book.GoogleBooksId, which is unique in the Books table.

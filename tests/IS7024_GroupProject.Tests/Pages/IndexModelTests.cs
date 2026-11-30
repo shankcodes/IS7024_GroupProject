@@ -563,5 +563,8 @@ public sealed class IndexModelTests
             LastQuery = query;
             return Task.FromResult(Result);
         }
+
+        public Task<BookSearchItem?> GetByIdAsync(string? volumeId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<BookSearchItem?>(null);
     }
 }

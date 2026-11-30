@@ -47,6 +47,9 @@ public class GoogleBooksVolumeInfo
     [JsonPropertyName("pageCount")]
     public int? PageCount { get; set; }
 
+    [JsonPropertyName("categories")]
+    public List<string>? Categories { get; set; }
+
     [JsonPropertyName("industryIdentifiers")]
     public List<GoogleBooksIndustryIdentifier>? IndustryIdentifiers { get; set; }
 
