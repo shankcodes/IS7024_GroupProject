@@ -5,6 +5,13 @@
 <ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
+    string displayName = IS7024_GroupProject.Services.BookRatings.DisplayName(User.Identity?.Name);
+    <li class="nav-item">
+        <span class="nav-link navbar-user" aria-label="Signed in as @displayName">
+            <span class="navbar-user-avatar" aria-hidden="true">@(displayName[..1].ToUpperInvariant())</span>
+            <span class="navbar-user-name">Hi, @displayName</span>
+        </span>
+    </li>
     <li class="nav-item">
         <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })" method="post">
             <button type="submit" class="nav-link btn btn-link navbar-account-link">Log out</button>
