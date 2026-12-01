@@ -42,6 +42,8 @@
     <span class="partner-hero-icon" aria-hidden="true">⌁</span>
 </section>
 
+@if (Model.Message is null && Model.Analyses.Count > 0)
+{
 <section class="partner-summary-grid" aria-label="Partner analysis summary">
     <article class="partner-summary-card">
         <span class="partner-summary-icon" aria-hidden="true">▦</span>
@@ -65,6 +67,7 @@
         </div>
     </article>
 </section>
+}
 
 @if (Model.Message is not null)
 {
