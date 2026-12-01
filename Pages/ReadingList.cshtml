@@ -53,9 +53,9 @@
 
                         <p class="reading-list-author">@entry.Book.Author</p>
 
-                        <p class="reading-list-status">
+                         <p class="reading-list-status">
                             Status:
-                            <span>
+                             <span class="reading-status reading-status-@(entry.Status.ToString().ToLowerInvariant())">
                                 @(entry.Status switch
                                 {
                                     ReadingStatus.WantToRead => "Want to Read",
@@ -84,8 +84,8 @@
                                            id="status-@entry.ReadingListId-want"
                                            value="WantToRead"
                                            checked="@(entry.Status == ReadingStatus.WantToRead)" />
-                                    <label class="status-option" for="status-@entry.ReadingListId-want">
-                                        <span aria-hidden="true">🔖</span> Want to Read
+                                     <label class="status-option status-option-want" for="status-@entry.ReadingListId-want">
+                                         <span class="status-icon" aria-hidden="true">🔖</span> Want to Read
                                     </label>
 
                                     <input type="radio"
@@ -94,8 +94,8 @@
                                            id="status-@entry.ReadingListId-reading"
                                            value="Reading"
                                            checked="@(entry.Status == ReadingStatus.Reading)" />
-                                    <label class="status-option" for="status-@entry.ReadingListId-reading">
-                                        <span aria-hidden="true">📖</span> Reading
+                                     <label class="status-option status-option-reading" for="status-@entry.ReadingListId-reading">
+                                         <span class="status-icon" aria-hidden="true">📖</span> Reading
                                     </label>
 
                                     <input type="radio"
@@ -104,8 +104,8 @@
                                            id="status-@entry.ReadingListId-finished"
                                            value="Finished"
                                            checked="@(entry.Status == ReadingStatus.Finished)" />
-                                    <label class="status-option" for="status-@entry.ReadingListId-finished">
-                                        <span aria-hidden="true">✅</span> Finished
+                                     <label class="status-option status-option-finished" for="status-@entry.ReadingListId-finished">
+                                         <span class="status-icon" aria-hidden="true">✓</span> Finished
                                     </label>
                                 </div>
                             </fieldset>
