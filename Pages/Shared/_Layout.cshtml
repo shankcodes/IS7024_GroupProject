@@ -47,19 +47,13 @@
                             asp-area=""
                             asp-page="/Partner">Partner</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link @(currentPage == "/Privacy" ? "active" : null)"
-                               aria-current="@(currentPage == "/Privacy" ? "page" : null)"
-                               asp-area=""
-                               asp-page="/Privacy">Privacy</a>
-                        </li>
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
+    <div class="container site-main">
         <main role="main" class="pb-3 @(isIdentityPage ? "identity-page" : null)">
             @RenderBody()
         </main>
@@ -73,7 +67,6 @@
             </div>
             <div class="site-footer-links">
                 <span>&copy; 2026 BookNest</span>
-                <a asp-area="" asp-page="/Privacy">Privacy</a>
             </div>
         </div>
     </footer>

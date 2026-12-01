@@ -289,8 +289,13 @@
     background: var(--booknest-paper);
 }
 
+.site-main {
+    flex: 1 0 auto;
+}
+
 .site-footer {
     position: relative;
+    flex-shrink: 0;
     width: 100%;
     margin-top: 3rem;
     padding: 1.25rem 0;
@@ -400,8 +405,13 @@ html {
     }
 }
 
+/* The page is a column: header, content that grows, then the footer,
+   so the footer sits at the bottom even when a page is short. */
 body {
-    margin-bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin-bottom: 0;
     background: var(--booknest-cream);
     color: var(--booknest-ink);
     font-family: var(--booknest-body-font);
