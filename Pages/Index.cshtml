@@ -89,10 +89,10 @@ else
             <h2 id="goal-heading">Reading goal <span>@Model.CurrentYear</span></h2>
             @if (Model.CurrentGoal is not null && Model.GoalReached)
             {
-                <p class="goal-count">@Model.FinishedBookCount @(Model.FinishedBookCount == 1 ? "book" : "books") read · goal of @Model.CurrentGoal.TargetBooks reached</p>
-                <div class="progress goal-progress goal-progress-complete" role="progressbar" aria-label="Reading goal progress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar" style="width: 100%"></div>
+                <div class="goal-ring" style="--goal-progress: 100%;" role="img" aria-label="Reading goal complete: @Model.FinishedBookCount of @Model.CurrentGoal.TargetBooks books">
+                    <div class="goal-ring-content"><strong>100%</strong><span>complete</span></div>
                 </div>
+                <p class="goal-count">@Model.FinishedBookCount @(Model.FinishedBookCount == 1 ? "book" : "books") read · goal of @Model.CurrentGoal.TargetBooks reached</p>
                 <div class="goal-celebration" role="status" data-goal-key="booknest-goal-@Model.CurrentYear-@Model.CurrentGoal.TargetBooks">
                     <span class="goal-celebration-icon" aria-hidden="true">🎉</span>
                     <div class="goal-celebration-copy">
@@ -113,14 +113,17 @@ else
             }
             else if (Model.CurrentGoal is not null)
             {
-                <p class="goal-count">@Model.FinishedBookCount of @Model.CurrentGoal.TargetBooks books read</p>
-                <div class="progress goal-progress" role="progressbar" aria-label="Reading goal progress" aria-valuenow="@Model.GoalProgressPercentage" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar" style="width: @Model.GoalProgressPercentage%"></div>
+                <div class="goal-ring" style="--goal-progress: @Model.GoalProgressPercentage%;" role="img" aria-label="Reading goal progress: @Model.FinishedBookCount of @Model.CurrentGoal.TargetBooks books, @Model.GoalProgressPercentage percent">
+                    <div class="goal-ring-content"><strong>@Model.GoalProgressPercentage%</strong><span>complete</span></div>
                 </div>
+                <p class="goal-count">@Model.FinishedBookCount of @Model.CurrentGoal.TargetBooks books read</p>
                 <p class="goal-percent">@Model.GoalProgressPercentage% of your goal · @Model.BooksToGoal more to go</p>
             }
             else
             {
+                <div class="goal-ring goal-ring-empty" style="--goal-progress: 0%;" role="img" aria-label="No yearly reading goal configured">
+                    <div class="goal-ring-content"><strong>0%</strong><span>begin</span></div>
+                </div>
                 <p class="goal-count">@Model.FinishedBookCount books finished this year</p>
                 <p class="goal-empty">No goal set yet. Choose a target to start tracking this year.</p>
             }

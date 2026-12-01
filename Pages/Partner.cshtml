@@ -1,47 +1,164 @@
 @page
 @model IS7024_GroupProject.Pages.PartnerModel
+@using System.Globalization
 @{
-    ViewData["Title"] = "Partner Analyses";
+    ViewData["Title"] = "Neighborhood Insights";
+
+    var totalAnalyses = Model.Analyses.Count;
+    var distinctNeighborhoods = Model.Analyses
+        .Where(analysis => !string.IsNullOrWhiteSpace(analysis.Neighborhood))
+        .Select(analysis => analysis.Neighborhood!)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
+    var highestOverallScore = Model.Analyses
+        .Where(analysis => analysis.OverallScore.HasValue)
+        .Select(analysis => analysis.OverallScore)
+        .Max();
+    var chartAnalyses = Model.Analyses
+        .Where(analysis => analysis.OverallScore.HasValue)
+        .GroupBy(analysis => new
+        {
+            analysis.Neighborhood,
+            analysis.BusinessType,
+            analysis.ReportedCrimes,
+            analysis.BuildingPermits,
+            analysis.SafetyScore,
+            analysis.GrowthScore,
+            analysis.OverallScore
+        })
+        .Select(group => group.First())
+        .OrderByDescending(analysis => analysis.OverallScore)
+        .ThenBy(analysis => analysis.Neighborhood)
+        .ThenBy(analysis => analysis.BusinessType)
+        .ToArray();
 }
 
-<h1>MetroBiz Advisor Partner Analyses</h1>
+<section class="partner-hero" aria-labelledby="partner-page-heading">
+    <div class="partner-hero-copy">
+        <p class="eyebrow">BOOKNEST × METROBIZ ADVISOR</p>
+        <h1 id="partner-page-heading">Neighborhood Insights</h1>
+        <p class="partner-hero-description">Explore local business analyses, neighborhood safety metrics, and growth opportunities through our MetroBiz Advisor partnership.</p>
+    </div>
+    <span class="partner-hero-icon" aria-hidden="true">⌁</span>
+</section>
+
+<section class="partner-summary-grid" aria-label="Partner analysis summary">
+    <article class="partner-summary-card">
+        <span class="partner-summary-icon" aria-hidden="true">▦</span>
+        <div>
+            <p class="partner-summary-value">@totalAnalyses</p>
+            <p class="partner-summary-label">Total partner analyses</p>
+        </div>
+    </article>
+    <article class="partner-summary-card">
+        <span class="partner-summary-icon" aria-hidden="true">⌖</span>
+        <div>
+            <p class="partner-summary-value">@distinctNeighborhoods</p>
+            <p class="partner-summary-label">Distinct neighborhoods</p>
+        </div>
+    </article>
+    <article class="partner-summary-card">
+        <span class="partner-summary-icon" aria-hidden="true">★</span>
+        <div>
+            <p class="partner-summary-value">@(highestOverallScore.HasValue ? PartnerModel.FormatScore(highestOverallScore) : "—")</p>
+            <p class="partner-summary-label">Highest overall score</p>
+        </div>
+    </article>
+</section>
 
 @if (Model.Message is not null)
 {
-    <p role="status">@Model.Message</p>
+    <div class="partner-state empty-state" role="status">
+        <span class="partner-state-icon" aria-hidden="true">⌁</span>
+        <p>@Model.Message</p>
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped table-hover align-middle">
-        <caption>Analyses from MetroBiz Advisor</caption>
-        <thead>
-            <tr>
-                <th scope="col">Neighborhood</th>
-                <th scope="col">Business type</th>
-                <th scope="col">Reported crimes</th>
-                <th scope="col">Building permits</th>
-                <th scope="col">Safety score</th>
-                <th scope="col">Growth score</th>
-                <th scope="col">Overall score</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var analysis in Model.Analyses)
-        {
-            <tr>
-                <td>@analysis.Neighborhood</td>
-                <td>@analysis.BusinessType</td>
-                <td>@PartnerModel.FormatCount(analysis.ReportedCrimes)</td>
-                <td>@PartnerModel.FormatCount(analysis.BuildingPermits)</td>
-                <td>@PartnerModel.FormatScore(analysis.SafetyScore)</td>
-                <td>@PartnerModel.FormatScore(analysis.GrowthScore)</td>
-                <td>@PartnerModel.FormatScore(analysis.OverallScore)</td>
-            </tr>
-        }
-        </tbody>
-    </table>
-    </div>
+    <section class="partner-panel" aria-labelledby="partner-analyses-heading">
+        <header class="partner-panel-heading">
+            <div>
+                <p class="eyebrow">MetroBiz Advisor data</p>
+                <h2 id="partner-analyses-heading">Partner Analyses</h2>
+                <p>Neighborhood business performance.</p>
+            </div>
+        </header>
 
-    <p>Data from MetroBiz Advisor</p>
+        @if (Model.Analyses.Count == 0)
+        {
+            <p class="empty-state partner-empty-state">No analyses available from MetroBiz Advisor yet.</p>
+        }
+        else
+        {
+            <div class="partner-table-scroll">
+                <table class="table partner-table">
+                    <caption>Analyses from MetroBiz Advisor</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Neighborhood</th>
+                            <th scope="col">Business type</th>
+                            <th scope="col">Reported crimes</th>
+                            <th scope="col">Building permits</th>
+                            <th scope="col">Safety score</th>
+                            <th scope="col">Growth score</th>
+                            <th scope="col">Overall score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var analysis in Model.Analyses)
+                    {
+                        <tr>
+                            <td class="partner-neighborhood">@(analysis.Neighborhood ?? "—")</td>
+                            <td>@(analysis.BusinessType ?? "—")</td>
+                            <td class="partner-number">@PartnerModel.FormatCount(analysis.ReportedCrimes)</td>
+                            <td class="partner-number">@PartnerModel.FormatCount(analysis.BuildingPermits)</td>
+                            <td class="partner-number">@PartnerModel.FormatScore(analysis.SafetyScore)</td>
+                            <td class="partner-number">@PartnerModel.FormatScore(analysis.GrowthScore)</td>
+                            <td class="partner-number">
+                                <span class="partner-score partner-score-@(analysis.OverallScore is null ? "unknown" : analysis.OverallScore is >= 75m ? "high" : analysis.OverallScore is >= 50m ? "medium" : "low")">
+                                    @PartnerModel.FormatScore(analysis.OverallScore)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    @if (chartAnalyses.Length > 0)
+    {
+        <section class="partner-panel partner-chart-panel" aria-labelledby="partner-chart-heading">
+            <header class="partner-panel-heading">
+                <div>
+                    <p class="eyebrow">A quick comparison</p>
+                    <h2 id="partner-chart-heading">Neighborhood Overall Scores</h2>
+                    <p>Distinct analyses sorted from highest to lowest overall score.</p>
+                </div>
+            </header>
+            <div class="partner-chart" role="list" aria-label="Neighborhood overall scores on a scale from 0 to 100">
+            @foreach (var analysis in chartAnalyses)
+            {
+                var chartScore = Math.Clamp(analysis.OverallScore!.Value, 0m, 100m);
+                var scoreClass = analysis.OverallScore is >= 75m ? "high" : analysis.OverallScore is >= 50m ? "medium" : "low";
+                <div class="partner-chart-row" role="listitem">
+                    <div class="partner-chart-label">
+                        <strong>@(analysis.Neighborhood ?? "Unknown neighborhood")</strong>
+                        <span>@(analysis.BusinessType ?? "Business analysis")</span>
+                    </div>
+                    <div class="partner-chart-track" role="img" aria-label="@(analysis.Neighborhood ?? "Unknown neighborhood"), @(analysis.BusinessType ?? "business analysis"): @PartnerModel.FormatScore(analysis.OverallScore) out of 100">
+                        <span class="partner-chart-bar partner-score-@scoreClass" style="--score-width: @chartScore.ToString("0.##", CultureInfo.InvariantCulture)%"></span>
+                    </div>
+                    <strong class="partner-chart-score">@PartnerModel.FormatScore(analysis.OverallScore)</strong>
+                </div>
+            }
+            </div>
+        </section>
+    }
 }
+
+<aside class="partner-attribution" aria-label="Data source">
+    <span class="partner-attribution-icon" aria-hidden="true">▤</span>
+    <p>Data from MetroBiz Advisor.</p>
+</aside>
