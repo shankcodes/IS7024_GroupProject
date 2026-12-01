@@ -1,0 +1,131 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BookNest Books Feed",
+    "version": "1.0.0",
+    "description": "Read-only JSON feed of books that BookNest readers have on their reading lists, with reader counts and average star ratings. No sign-in is required, and CORS allows GET requests from any origin. The feed never includes user names, emails or review text."
+  },
+  "servers": [
+    {
+      "url": "https://booknests-f8fwfkgud7fgeccj.mexicocentral-01.azurewebsites.net",
+      "description": "BookNest on Azure App Service"
+    }
+  ],
+  "paths": {
+    "/api/books": {
+      "get": {
+        "operationId": "getBooks",
+        "summary": "List books on BookNest reading lists",
+        "description": "Returns every book on at least one reader's list, ordered by readerCount descending, then title, then bookId. Returns an empty array when no books are listed.",
+        "responses": {
+          "200": {
+            "description": "The list of books.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/BookFeedItem" }
+                },
+                "example": [
+                  {
+                    "bookId": 10,
+                    "title": "Mission: Impossible",
+                    "author": "Peter Barsocchini",
+                    "googleBooksId": "example-volume-id",
+                    "coverUrl": "https://covers.openlibrary.org/b/isbn/9780671549213-M.jpg?default=false",
+                    "averageRating": 5.0,
+                    "ratingCount": 1,
+                    "readerCount": 1
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books/{id}": {
+      "get": {
+        "operationId": "getBookById",
+        "summary": "Get one book by its BookNest id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The BookNest bookId from the list endpoint.",
+            "schema": { "type": "integer", "format": "int32" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The book.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BookFeedItem" }
+              }
+            }
+          },
+          "404": {
+            "description": "No book with that id is on any reader's list. The response has no body."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BookFeedItem": {
+        "type": "object",
+        "description": "One book in the feed. Always exactly these eight fields.",
+        "additionalProperties": false,
+        "required": [
+          "bookId",
+          "title",
+          "author",
+          "googleBooksId",
+          "coverUrl",
+          "averageRating",
+          "ratingCount",
+          "readerCount"
+        ],
+        "properties": {
+          "bookId": {
+            "type": "integer",
+            "format": "int32",
+            "description": "BookNest's id for the book; use it with /api/books/{id}."
+          },
+          "title": { "type": "string", "description": "Book title." },
+          "author": { "type": "string", "description": "Author name(s) as shown in BookNest." },
+          "googleBooksId": {
+            "type": "string",
+            "description": "Google Books volume id, usable with https://www.googleapis.com/books/v1/volumes/{id}."
+          },
+          "coverUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "Cover image URL, or null when no cover is known."
+          },
+          "averageRating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "nullable": true,
+            "description": "Average of 1–5 star ratings, rounded to one decimal place; null when the book has no ratings."
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Number of 1–5 star ratings. Reviews without stars are not counted."
+          },
+          "readerCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of readers who have this book on their list."
+          }
+        }
+      }
+    }
+  }
+}
